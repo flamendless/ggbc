@@ -1,0 +1,159 @@
+package templates
+
+templ FaviconLinks() {
+	<link rel="icon" href="/static/images/favicon.ico" sizes="any"/>
+	<link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon-32x32.png"/>
+	<link rel="icon" type="image/png" sizes="16x16" href="/static/images/favicon-16x16.png"/>
+	<link rel="apple-touch-icon" sizes="180x180" href="/static/images/apple-touch-icon.png"/>
+}
+
+templ CSRFField(name string, value string) {
+	if value != "" {
+		<input type="hidden" name={ name } value={ value }/>
+	}
+}
+
+type AdminNavItem struct {
+	Label string
+	Href  string
+	Icon  string
+	Key   string
+}
+
+var adminNavItems = []AdminNavItem{
+	{Label: "Dashboard", Href: "/admin", Icon: "layout-dashboard", Key: "dashboard"},
+	{Label: "Lessons", Href: "/admin/lessons", Icon: "book-open", Key: "lessons"},
+	{Label: "Content", Href: "/admin/content", Icon: "file-text", Key: "content"},
+	{Label: "Site Settings", Href: "/admin/settings", Icon: "settings", Key: "settings"},
+	{Label: "Schedules", Href: "/admin/schedules", Icon: "calendar", Key: "schedules"},
+	{Label: "Ministries", Href: "/admin/ministries", Icon: "heart-handshake", Key: "ministries"},
+	{Label: "Showcase", Href: "/admin/showcase", Icon: "image", Key: "showcase"},
+	{Label: "Users", Href: "/admin/users", Icon: "users", Key: "users"},
+	{Label: "Audit Logs", Href: "/admin/audit-logs", Icon: "scroll-text", Key: "audit"},
+	{Label: "Downloads", Href: "/admin/downloads", Icon: "download", Key: "downloads"},
+}
+
+templ Layout(title string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title }</title>
+			@FaviconLinks()
+			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"/>
+			<link rel="stylesheet" href="/static/css/ggbc.css"/>
+			<script src="https://unpkg.com/htmx.org@2.0.4"></script>
+		</head>
+		<body>
+			<main class="container">
+				@body
+			</main>
+		</body>
+	</html>
+}
+
+templ AdminLayout(title string, activeNav string, showUsersNav bool, toastMsg string, successMsg string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } - GGBC Admin</title>
+			@FaviconLinks()
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/static/css/admin.css"/>
+			<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+			<script src="/static/js/admin.js" defer></script>
+		</head>
+		<body>
+			<div class="admin">
+				<div class="admin__overlay" id="admin-overlay" aria-hidden="true"></div>
+				<aside class="admin__sidebar" id="admin-sidebar" aria-label="Admin navigation">
+					<div class="admin__sidebar-header">
+						<a class="admin__logo" href="/admin">
+							<img src="/static/images/logo.png" alt="GGBC"/>
+							<span>
+								GGBC
+								<span class="admin__logo-sub">Admin Panel</span>
+							</span>
+						</a>
+					</div>
+					<nav class="admin__nav" aria-label="Main">
+						<ul class="admin__nav-list">
+							for _, item := range adminNavItems {
+								if item.Key == "users" && !showUsersNav {
+									// hidden for non-superusers
+								} else {
+									<li class={ adminNavClass(item.Key, activeNav) }>
+										<a href={ templ.URL(item.Href) }>
+											<i data-lucide={ item.Icon }></i>
+											{ item.Label }
+										</a>
+									</li>
+								}
+							}
+						</ul>
+					</nav>
+					<div class="admin__sidebar-footer">
+						<a href="/admin/logout">
+							<i data-lucide="log-out"></i>
+							Logout
+						</a>
+					</div>
+				</aside>
+				<div class="admin__main">
+					<header class="admin__topbar">
+						<button type="button" class="admin__menu-btn" id="admin-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="admin-sidebar">
+							<i data-lucide="menu"></i>
+						</button>
+						<span class="admin__topbar-title">{ title }</span>
+					</header>
+					<main class="admin__content">
+						@body
+					</main>
+				</div>
+			</div>
+			<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+			if toastMsg != "" {
+				<div data-toast={ toastMsg } data-toast-type="error" hidden></div>
+			}
+			if successMsg != "" {
+				<div data-toast={ successMsg } data-toast-type="success" hidden></div>
+			}
+		</body>
+	</html>
+}
+
+func adminNavClass(itemKey, activeNav string) string {
+	if itemKey == activeNav {
+		return "admin__nav-item admin__nav-item--active"
+	}
+	return "admin__nav-item"
+}
+
+templ AdminLoginLayout(title string, toastMsg string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } - GGBC Admin</title>
+			@FaviconLinks()
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/static/css/admin.css"/>
+			<script src="/static/js/admin.js" defer></script>
+		</head>
+		<body>
+			@body
+			<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+			if toastMsg != "" {
+				<div data-toast={ toastMsg } data-toast-type="error" hidden></div>
+			}
+		</body>
+	</html>
+}

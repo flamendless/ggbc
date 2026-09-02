@@ -1,0 +1,240 @@
+package pages
+
+import (
+	"fmt"
+
+	"github.com/flamendless/ggbc/web/templates"
+)
+
+type LessonView struct {
+	ID              string
+	Title           string
+	Slug            string
+	Description     string
+	ScriptureRef    string
+	BibleBook       string
+	BibleBookLabel  string
+	PreachedAtLabel string
+}
+
+type BibleBookOption struct {
+	Value string
+	Label string
+}
+
+type LessonsData struct {
+	ChurchName   string
+	ScheduleLine string
+	Settings     SiteSettingsView
+	Query        string
+	BookFilter   string
+	Books        []BibleBookOption
+	Items        []LessonView
+	TotalCount   int
+}
+
+templ Lessons(data LessonsData) {
+	@templates.LandingLayout("Lessons — " + data.ChurchName, lessonsBody(data))
+}
+
+templ lessonsBody(data LessonsData) {
+	@lessonsScheduleBar(data.ScheduleLine)
+	@lessonsNavbar(data.ChurchName)
+	<main class="lessons-page">
+		<section class="lessons-hero">
+			<div class="container lessons-hero__inner">
+				<div class="lessons-hero__intro animate-fade-up">
+					<p class="lessons-hero__eyebrow">Sermons &amp; studies</p>
+					<h1 class="lessons-hero__title">Search the Library</h1>
+					<p class="lessons-hero__lead">
+						Find lessons by title, scripture reference, topic, or keyword.
+					</p>
+				</div>
+				<form class="lessons-search animate-fade-up animate-delay-1" method="get" action="/lessons" role="search">
+					<label class="lessons-search__label" for="lessons-q">Search lessons</label>
+					<div class="lessons-search__row">
+						<span class="lessons-search__icon" aria-hidden="true">
+							<i data-lucide="search"></i>
+						</span>
+						<input
+							id="lessons-q"
+							class="lessons-search__input"
+							type="search"
+							name="q"
+							value={ data.Query }
+							placeholder="Title, scripture, topic, or keyword…"
+							autocomplete="off"
+						/>
+						<button type="submit" class="btn btn--primary lessons-search__submit">Search</button>
+					</div>
+					<div class="lessons-search__filters">
+						<label class="lessons-search__filter-label" for="lessons-book">Bible book</label>
+						<div class="lessons-search__filter-wrap">
+							<select id="lessons-book" class="lessons-search__select" name="book" onchange="this.form.requestSubmit()">
+								<option value="">All books</option>
+								for _, book := range data.Books {
+									if book.Value == data.BookFilter {
+										<option value={ book.Value } selected>{ book.Label }</option>
+									} else {
+										<option value={ book.Value }>{ book.Label }</option>
+									}
+								}
+							</select>
+							<i data-lucide="chevron-down" class="lessons-search__select-icon" aria-hidden="true"></i>
+						</div>
+					</div>
+				</form>
+			</div>
+		</section>
+		<section class="lessons-results" aria-labelledby="lessons-results-heading">
+			<div class="container">
+				if data.Query != "" || data.BookFilter != "" {
+					<p class="lessons-results__count" id="lessons-results-heading">
+						{ fmt.Sprintf("%d result%s", data.TotalCount, pluralSuffix(data.TotalCount)) }
+					</p>
+				} else if data.TotalCount > 0 {
+					<p class="lessons-results__count" id="lessons-results-heading">
+						{ fmt.Sprintf("%d lesson%s", data.TotalCount, pluralSuffix(data.TotalCount)) }
+					</p>
+				}
+				if len(data.Items) == 0 {
+					@lessonsEmptyState(data)
+				} else {
+					<ul class="lessons-list">
+						for _, item := range data.Items {
+							@lessonCard(item)
+						}
+					</ul>
+				}
+			</div>
+		</section>
+	</main>
+	@lessonsFooter(data)
+}
+
+func pluralSuffix(n int) string {
+	if n == 1 {
+		return ""
+	}
+	return "s"
+}
+
+templ lessonsScheduleBar(scheduleLine string) {
+	if scheduleLine != "" {
+		<div class="schedule-bar" aria-label="Service times">
+			<div class="container schedule-bar__inner">
+				<p class="schedule-bar__text">{ scheduleLine }</p>
+			</div>
+		</div>
+	}
+}
+
+templ lessonsNavbar(churchName string) {
+	<header class="site-header is-scrolled" id="top">
+		<nav class="nav container" aria-label="Main navigation">
+			<a href="/" class="nav__brand">
+				<img src="/static/images/logo.png" alt="" class="nav__logo" width="40" height="40"/>
+				<span class="nav__name">{ churchName }</span>
+			</a>
+			<button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
+				<i data-lucide="menu" class="nav__toggle-icon nav__toggle-icon--open"></i>
+				<i data-lucide="x" class="nav__toggle-icon nav__toggle-icon--close"></i>
+			</button>
+			<ul class="nav__menu" id="nav-menu">
+				<li><a href="/#about" class="nav__link">About</a></li>
+				<li><a href="/#gallery" class="nav__link">Gallery</a></li>
+				<li><a href="/#pastor" class="nav__link">Our Pastor</a></li>
+				<li><a href="/#connect" class="nav__link">Connect</a></li>
+				<li><a href="/lessons" class="nav__link nav__link--cta nav__link--active">Lessons</a></li>
+			</ul>
+		</nav>
+	</header>
+}
+
+templ lessonsEmptyState(data LessonsData) {
+	<div class="lessons-empty animate-on-scroll">
+		if data.Query != "" || data.BookFilter != "" {
+			<div class="lessons-empty__icon" aria-hidden="true">
+				<i data-lucide="search-x"></i>
+			</div>
+			<h2 class="lessons-empty__title">No lessons match your search</h2>
+			<p class="lessons-empty__text">
+				Try a different keyword, scripture reference, or clear the Bible book filter to browse the full catalog.
+			</p>
+			<a href="/lessons" class="btn btn--secondary">View all lessons</a>
+		} else {
+			<div class="lessons-empty__icon" aria-hidden="true">
+				<i data-lucide="book-open"></i>
+			</div>
+			<h2 class="lessons-empty__title">No lessons published yet</h2>
+			<p class="lessons-empty__text">
+				Sermons and study materials will appear here once they are published. Use the search above to find lessons by title, scripture reference, topic, or keyword.
+			</p>
+		}
+	</div>
+}
+
+templ lessonCard(item LessonView) {
+	<li class="lessons-card animate-on-scroll">
+		<article class="lessons-card__inner">
+			<div class="lessons-card__body">
+				<h2 class="lessons-card__title">
+					<a href={ templ.URL("/downloads/" + item.ID) } class="lessons-card__title-link">{ item.Title }</a>
+				</h2>
+				if item.ScriptureRef != "" || item.BibleBookLabel != "" {
+					<p class="lessons-card__meta">
+						if item.ScriptureRef != "" {
+							<span class="lessons-card__scripture">{ item.ScriptureRef }</span>
+						}
+						if item.BibleBookLabel != "" {
+							<span class="lessons-card__book">{ item.BibleBookLabel }</span>
+						}
+					</p>
+				}
+				if item.Description != "" {
+					<p class="lessons-card__desc">{ item.Description }</p>
+				}
+				if item.PreachedAtLabel != "" {
+					<p class="lessons-card__date">{ item.PreachedAtLabel }</p>
+				}
+			</div>
+			<a href={ templ.URL("/downloads/" + item.ID) } class="lessons-card__action" aria-label={ "Download " + item.Title }>
+				<i data-lucide="download" aria-hidden="true"></i>
+				<span>Download</span>
+			</a>
+		</article>
+	</li>
+}
+
+templ lessonsFooter(data LessonsData) {
+	<footer class="site-footer">
+		<div class="container footer__grid footer__grid--compact">
+			<div class="footer__brand">
+				<img src="/static/images/logo.png" alt="" class="footer__logo" width="112" height="112"/>
+				<p class="footer__name">{ data.ChurchName }</p>
+			</div>
+			<nav class="footer__col" aria-label="Quick links">
+				<h4 class="footer__heading">Quick Links</h4>
+				<ul class="footer__links">
+					<li><a href="/">Home</a></li>
+					<li><a href="/#about">About</a></li>
+					<li><a href="/#connect">Connect</a></li>
+					<li><a href="/lessons">Lessons</a></li>
+				</ul>
+			</nav>
+			<div class="footer__col">
+				<h4 class="footer__heading">Location</h4>
+				<address class="footer__address">
+					{ data.Settings.ChurchAddress }
+				</address>
+				if data.ScheduleLine != "" {
+					<h4 class="footer__heading footer__heading--spaced">Service Times</h4>
+					<p class="footer__schedule">{ data.ScheduleLine }</p>
+				}
+			</div>
+		</div>
+		<div class="container footer__bottom">
+			<p class="footer__copy">&copy; { data.ChurchName }. All rights reserved.</p>
+		</div>
+	</footer>
+}

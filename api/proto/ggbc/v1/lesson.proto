@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "buf/validate/validate.proto";
+import "ggbc/v1/common.proto";
+
+service LessonService {
+  rpc ListLessons(ListLessonsRequest) returns (ListLessonsResponse);
+  rpc GetLesson(GetLessonRequest) returns (GetLessonResponse);
+  rpc CreateLesson(CreateLessonRequest) returns (CreateLessonResponse);
+  rpc UpdateLesson(UpdateLessonRequest) returns (UpdateLessonResponse);
+  rpc PublishLesson(PublishLessonRequest) returns (PublishLessonResponse);
+  rpc DeleteLesson(DeleteLessonRequest) returns (DeleteLessonResponse);
+  rpc SearchLessons(SearchLessonsRequest) returns (SearchLessonsResponse);
+  rpc ListSeries(ListSeriesRequest) returns (ListSeriesResponse);
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse);
+}
+
+message ListLessonsRequest {
+  PageRequest page = 1;
+  LessonStatus status = 2;
+}
+
+message ListLessonsResponse {
+  repeated Lesson lessons = 1;
+  PageResponse page = 2;
+}
+
+message GetLessonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetLessonResponse {
+  Lesson lesson = 1;
+}
+
+message CreateLessonRequest {
+  string title = 1 [(buf.validate.field).string.min_len = 1];
+  string slug = 2 [(buf.validate.field).string.min_len = 1];
+  string description = 3;
+  string scripture_ref = 4;
+  string bible_book = 5;
+  string series_id = 6;
+  LessonSourceType source_type = 7;
+  string gdrive_url = 8;
+  repeated string tag_names = 9;
+}
+
+message CreateLessonResponse {
+  Lesson lesson = 1;
+}
+
+message UpdateLessonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string title = 2 [(buf.validate.field).string.min_len = 1];
+  string slug = 3 [(buf.validate.field).string.min_len = 1];
+  string description = 4;
+  string scripture_ref = 5;
+  string bible_book = 6;
+  string series_id = 7;
+  LessonSourceType source_type = 8;
+  string gdrive_url = 9;
+  repeated string tag_names = 10;
+}
+
+message UpdateLessonResponse {
+  Lesson lesson = 1;
+}
+
+message PublishLessonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message PublishLessonResponse {
+  Lesson lesson = 1;
+}
+
+message DeleteLessonRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeleteLessonResponse {}
+
+message SearchLessonsRequest {
+  string query = 1 [(buf.validate.field).string.min_len = 1];
+  PageRequest page = 2;
+}
+
+message SearchLessonsResponse {
+  repeated Lesson lessons = 1;
+  PageResponse page = 2;
+}
+
+message ListSeriesRequest {}
+
+message ListSeriesResponse {
+  repeated LessonSeries series = 1;
+}
+
+message ListTagsRequest {}
+
+message ListTagsResponse {
+  repeated Tag tags = 1;
+}

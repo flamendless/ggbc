@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "ggbc/v1/common.proto";
+
+service MediaService {
+  rpc ListMedia(ListMediaRequest) returns (ListMediaResponse);
+}
+
+message ListMediaRequest {}
+
+message ListMediaResponse {
+  repeated MediaAsset assets = 1;
+}

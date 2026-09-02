@@ -1,0 +1,8 @@
+---
+description: Audit trail requirements
+alwaysApply: true
+---
+
+- Log to `tbl_audit_logs` on every mutating service method before success return.
+- Use `enums.AuditModule` and `enums.AuditActivity` - not string literals.
+- Append-only; never update or delete audit rows.

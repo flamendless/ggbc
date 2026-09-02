@@ -1,0 +1,13 @@
+.env
+/data/
+/bin/
+/tmp/
+*.db
+*.db-shm
+*.db-wal
+gen/
+internal/db/
+web/templates/**/*_templ.go
+.DS_Store
+.idea/
+.vscode/

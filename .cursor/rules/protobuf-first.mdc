@@ -1,0 +1,11 @@
+---
+description: Protobuf-first API rules
+globs:
+  - api/proto/**/*
+  - gen/**/*
+alwaysApply: true
+---
+
+- `api/proto/` is schema source of truth; edit proto before Go handlers.
+- Run `buf lint` and `buf generate` after proto changes.
+- Map proto enums through `internal/convert/` to `internal/enums`.

@@ -1,0 +1,3 @@
+/* GGBC custom styles - Phase 1 minimal overrides */
+nav ul { margin-bottom: 1rem; }
+.error { color: var(--pico-del-color); }

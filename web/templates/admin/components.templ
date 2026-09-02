@@ -1,0 +1,68 @@
+package admin
+
+// StatusBadge renders a colored badge for enum status strings.
+templ StatusBadge(status string) {
+	<span class={ badgeClass(status) }>{ status }</span>
+}
+
+func badgeClass(status string) string {
+	switch status {
+	case "PUBLISHED", "ACTIVE", "SUPERUSER":
+		return "badge badge--success"
+	case "DRAFT", "PENDING", "EDITOR":
+		return "badge badge--warning"
+	case "ARCHIVED", "INACTIVE", "DEACTIVATED", "VIEWER":
+		return "badge badge--muted"
+	default:
+		return "badge badge--muted"
+	}
+}
+
+templ PageHeader(title string, description string) {
+	<header class="page-header">
+		<div>
+			<h1 class="page-header__title">{ title }</h1>
+			if description != "" {
+				<p class="page-header__desc">{ description }</p>
+			}
+		</div>
+		<div class="page-header__actions">
+			{ children... }
+		</div>
+	</header>
+}
+
+templ EmptyState(icon string, title string, description string) {
+	<div class="empty-state">
+		<div class="empty-state__icon">
+			<i data-lucide={ icon }></i>
+		</div>
+		<h2 class="empty-state__title">{ title }</h2>
+		<p class="empty-state__desc">{ description }</p>
+		{ children... }
+	</div>
+}
+
+templ StatCard(icon string, label string, value string) {
+	<div class="stat-card">
+		<div class="stat-card__icon">
+			<i data-lucide={ icon }></i>
+		</div>
+		<div>
+			<p class="stat-card__label">{ label }</p>
+			<p class="stat-card__value">{ value }</p>
+		</div>
+	</div>
+}
+
+templ QuickLink(href string, icon string, title string, description string) {
+	<a class="quick-link" href={ templ.URL(href) }>
+		<div class="quick-link__icon">
+			<i data-lucide={ icon }></i>
+		</div>
+		<div>
+			<div class="quick-link__text">{ title }</div>
+			<div class="quick-link__desc">{ description }</div>
+		</div>
+	</a>
+}

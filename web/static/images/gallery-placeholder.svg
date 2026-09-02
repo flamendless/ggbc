@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Photo placeholder">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#002878"/>
+      <stop offset="100%" style="stop-color:#0038a8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g fill="none" stroke="#d4af37" stroke-width="2" opacity="0.5">
+    <rect x="300" y="160" width="200" height="150" rx="8"/>
+    <circle cx="370" cy="210" r="20"/>
+    <polyline points="310,290 380,230 430,260 490,200 490,310 310,310"/>
+  </g>
+  <text x="400" y="380" text-anchor="middle" fill="#d4af37" font-family="Georgia, serif" font-size="20" opacity="0.7">Photo Coming Soon</text>
+</svg>

@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "buf/validate/validate.proto";
+import "ggbc/v1/common.proto";
+
+service UserService {
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  rpc SetUserType(SetUserTypeRequest) returns (SetUserTypeResponse);
+  rpc DeactivateUser(DeactivateUserRequest) returns (DeactivateUserResponse);
+}
+
+message ListUsersRequest {
+  PageRequest page = 1;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  PageResponse page = 2;
+}
+
+message GetUserRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message CreateUserRequest {
+  string email = 1 [(buf.validate.field).string.email = true];
+  string password = 2 [(buf.validate.field).string.min_len = 8];
+  UserType user_type = 3;
+  string first_name = 4;
+  string last_name = 5;
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  string email = 2 [(buf.validate.field).string.email = true];
+  string first_name = 3;
+  string last_name = 4;
+}
+
+message UpdateUserResponse {
+  User user = 1;
+}
+
+message SetUserTypeRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+  UserType user_type = 2;
+}
+
+message SetUserTypeResponse {
+  User user = 1;
+}
+
+message DeactivateUserRequest {
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message DeactivateUserResponse {
+  User user = 1;
+}

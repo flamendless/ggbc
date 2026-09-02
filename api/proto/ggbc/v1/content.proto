@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "buf/validate/validate.proto";
+import "ggbc/v1/common.proto";
+
+service ContentService {
+  rpc ListPages(ListPagesRequest) returns (ListPagesResponse);
+  rpc GetPage(GetPageRequest) returns (GetPageResponse);
+  rpc UpsertPage(UpsertPageRequest) returns (UpsertPageResponse);
+  rpc PublishPage(PublishPageRequest) returns (PublishPageResponse);
+}
+
+message ListPagesRequest {}
+
+message ListPagesResponse {
+  repeated ContentPage pages = 1;
+}
+
+message GetPageRequest {
+  ContentPageKey page_key = 1;
+}
+
+message GetPageResponse {
+  ContentPage page = 1;
+}
+
+message UpsertPageRequest {
+  ContentPageKey page_key = 1;
+  string title = 2 [(buf.validate.field).string.min_len = 1];
+  string body_html = 3;
+  int32 sort_order = 4;
+}
+
+message UpsertPageResponse {
+  ContentPage page = 1;
+}
+
+message PublishPageRequest {
+  ContentPageKey page_key = 1;
+}
+
+message PublishPageResponse {
+  ContentPage page = 1;
+}

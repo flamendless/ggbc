@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "ggbc/v1/common.proto";
+
+service AuditService {
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
+}
+
+message ListAuditLogsRequest {
+  PageRequest page = 1;
+}
+
+message ListAuditLogsResponse {
+  repeated AuditLogEntry entries = 1;
+  PageResponse page = 2;
+}

@@ -1,0 +1,59 @@
+package enums
+
+import "strings"
+
+//go:generate go tool stringer -type=AuditModule -trimprefix=AUDIT_MODULE_
+
+type AuditModule int
+
+const (
+	AUDIT_MODULE_UNDEFINED AuditModule = iota
+	AUDIT_MODULE_AUTH
+	AUDIT_MODULE_USER
+	AUDIT_MODULE_LESSON
+	AUDIT_MODULE_CONTENT
+	AUDIT_MODULE_MEDIA
+	AUDIT_MODULE_SITE_SETTINGS
+	AUDIT_MODULE_SCHEDULE
+	AUDIT_MODULE_MINISTRY
+	AUDIT_MODULE_SHOWCASE
+)
+
+var AllAuditModules = []AuditModule{
+	AUDIT_MODULE_AUTH,
+	AUDIT_MODULE_USER,
+	AUDIT_MODULE_LESSON,
+	AUDIT_MODULE_CONTENT,
+	AUDIT_MODULE_MEDIA,
+	AUDIT_MODULE_SITE_SETTINGS,
+	AUDIT_MODULE_SCHEDULE,
+	AUDIT_MODULE_MINISTRY,
+	AUDIT_MODULE_SHOWCASE,
+}
+
+func ParseAuditModuleToEnum(e string) AuditModule {
+	switch strings.ToUpper(e) {
+	case AUDIT_MODULE_AUTH.String():
+		return AUDIT_MODULE_AUTH
+	case AUDIT_MODULE_USER.String():
+		return AUDIT_MODULE_USER
+	case AUDIT_MODULE_LESSON.String():
+		return AUDIT_MODULE_LESSON
+	case AUDIT_MODULE_CONTENT.String():
+		return AUDIT_MODULE_CONTENT
+	case AUDIT_MODULE_MEDIA.String():
+		return AUDIT_MODULE_MEDIA
+	case AUDIT_MODULE_SITE_SETTINGS.String():
+		return AUDIT_MODULE_SITE_SETTINGS
+	case AUDIT_MODULE_SCHEDULE.String():
+		return AUDIT_MODULE_SCHEDULE
+	case AUDIT_MODULE_MINISTRY.String():
+		return AUDIT_MODULE_MINISTRY
+	case AUDIT_MODULE_SHOWCASE.String():
+		return AUDIT_MODULE_SHOWCASE
+	default:
+		return AUDIT_MODULE_UNDEFINED
+	}
+}
+
+func (m AuditModule) IsValid() bool { return m != AUDIT_MODULE_UNDEFINED }

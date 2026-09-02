@@ -1,0 +1,974 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/flamendless/ggbc/web/templates"
+	"github.com/flamendless/ggbc/web/templates/admin"
+)
+
+type LessonItem struct {
+	ID, Title, Slug, Status string
+}
+
+templ AdminLogin(toastMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLoginLayout("Admin Login", toastMsg, adminLoginBody(csrfName, csrfToken))
+}
+
+templ adminLoginBody(csrfName string, csrfToken string) {
+	<div class="login-page">
+		<div class="login-card">
+			<div class="login-card__header">
+				<img class="login-card__logo" src="/static/images/logo.png" alt="GGBC"/>
+				<h1 class="login-card__title">Admin Sign In</h1>
+				<p class="login-card__subtitle">Gospel of Grace Baptist Church</p>
+			</div>
+			<div class="login-card__body">
+				<form method="post" action="/admin/login">
+					@templates.CSRFField(csrfName, csrfToken)
+					<div class="form-field" style="margin-bottom: 1rem;">
+						<label for="email">Email</label>
+						<input type="email" id="email" name="email" autocomplete="email" required/>
+					</div>
+					<div class="form-field" style="margin-bottom: 1.5rem;">
+						<label for="password">Password</label>
+						<input type="password" id="password" name="password" autocomplete="current-password" required/>
+					</div>
+					<button type="submit" class="btn btn--primary">Sign in</button>
+				</form>
+			</div>
+		</div>
+		<p class="login-page__back">
+			<a href="/">← Back to website</a>
+		</p>
+	</div>
+}
+
+templ AdminDashboard(lessonCount int, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Dashboard", "dashboard", showUsersNav, toastMsg, successMsg, adminDashboardBody(lessonCount))
+}
+
+templ adminDashboardBody(lessonCount int) {
+	@admin.PageHeader("Dashboard", "Overview of your church content and activity.") {
+	}
+	<div class="stats-grid">
+		@admin.StatCard("book-open", "Lessons", strconv.Itoa(lessonCount))
+	</div>
+	<h2 style="font-family: var(--font-heading); font-size: 1.125rem; margin: 0 0 1rem;">Quick Actions</h2>
+	<div class="quick-links">
+		@admin.QuickLink("/admin/lessons/new", "plus", "New Lesson", "Upload a sermon or study material")
+		@admin.QuickLink("/admin/lessons", "book-open", "Manage Lessons", "View and search the catalog")
+		@admin.QuickLink("/admin/content", "file-text", "Content Pages", "Edit About, Mission, Vision")
+		@admin.QuickLink("/admin/settings", "settings", "Site Settings", "Church info, pastor, and contact details")
+		@admin.QuickLink("/admin/schedules", "calendar", "Schedules", "Manage worship and meeting times")
+		@admin.QuickLink("/admin/ministries", "heart-handshake", "Ministries", "Manage ministry listings and photos")
+		@admin.QuickLink("/admin/showcase", "image", "Showcase", "Manage gallery carousel images")
+		@admin.QuickLink("/admin/audit-logs", "scroll-text", "Audit Logs", "Review recent admin activity")
+	</div>
+}
+
+templ AdminLessons(items []LessonItem, query string, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Lessons", "lessons", showUsersNav, toastMsg, successMsg, adminLessonsBody(items, query))
+}
+
+templ adminLessonsBody(items []LessonItem, query string) {
+	@admin.PageHeader("Lessons", "Manage sermon and study materials for download.") {
+		<a class="btn btn--primary" href="/admin/lessons/new">
+			<i data-lucide="plus"></i>
+			New Lesson
+		</a>
+	}
+	<div class="toolbar">
+		<form class="search-field" method="get" action="/admin/lessons">
+			<i data-lucide="search"></i>
+			<input type="search" name="q" value={ query } placeholder="Search lessons…" aria-label="Search lessons"/>
+		</form>
+	</div>
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("book-open", "No lessons found", "Create your first lesson to make it available for download.") {
+					<a class="btn btn--primary" href="/admin/lessons/new">
+						<i data-lucide="plus"></i>
+						New Lesson
+					</a>
+				}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Title</th>
+							<th>Status</th>
+							<th>Slug</th>
+							<th>Actions</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td>{ item.Title }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+								<td><code>{ item.Slug }</code></td>
+								<td>
+									<a href={ templ.URL("/downloads/" + item.ID) }>Download</a>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+type LessonFormData struct {
+	Title, Slug, Description string
+}
+
+templ AdminLessonForm(toastMsg string, successMsg string, data LessonFormData, showUsersNav bool, csrfName string, csrfToken string) {
+	@templates.AdminLayout("New Lesson", "lessons", showUsersNav, toastMsg, successMsg, adminLessonFormBody(data, csrfName, csrfToken))
+}
+
+templ adminLessonFormBody(data LessonFormData, csrfName string, csrfToken string) {
+	<nav aria-label="Breadcrumb">
+		<ol class="breadcrumb">
+			<li><a href="/admin/lessons">Lessons</a></li>
+			<li class="breadcrumb__sep" aria-hidden="true">/</li>
+			<li aria-current="page">New Lesson</li>
+		</ol>
+	</nav>
+	@admin.PageHeader("New Lesson", "Add a new sermon or study material to the catalog.") {
+	}
+	<div class="card">
+		<div class="card__body">
+			<form method="post" action="/admin/lessons/new" enctype="multipart/form-data">
+				@templates.CSRFField(csrfName, csrfToken)
+				<section class="form-section">
+					<h2 class="form-section__title">Basic Information</h2>
+					<div class="form-grid form-grid--2">
+						<div class="form-field">
+							<label for="title">Title <span class="required" aria-hidden="true">*</span></label>
+							<input id="title" name="title" value={ data.Title } required aria-required="true"/>
+						</div>
+						<div class="form-field">
+							<label for="slug">Slug</label>
+							<input id="slug" name="slug" value={ data.Slug } placeholder="auto-generated-if-empty"/>
+							<p class="form-field__hint">URL-friendly identifier. Leave blank to auto-generate.</p>
+						</div>
+					</div>
+					<div class="form-field" style="margin-top: 1rem;">
+						<label for="description">Description</label>
+						<textarea id="description" name="description">{ data.Description }</textarea>
+					</div>
+				</section>
+				<section class="form-section">
+					<h2 class="form-section__title">Scripture</h2>
+					<div class="form-grid form-grid--2">
+						<div class="form-field">
+							<label for="scripture_ref">Scripture Reference</label>
+							<input id="scripture_ref" name="scripture_ref" placeholder="e.g. John 3:16"/>
+						</div>
+						<div class="form-field">
+							<label for="bible_book">Bible Book</label>
+							<input id="bible_book" name="bible_book" placeholder="GENESIS"/>
+							<p class="form-field__hint">Uppercase enum value (e.g. JOHN, PSALMS).</p>
+						</div>
+					</div>
+				</section>
+				<section class="form-section">
+					<h2 class="form-section__title">Source</h2>
+					<div class="form-grid form-grid--2">
+						<div class="form-field">
+							<label for="source_type">Source Type</label>
+							<select id="source_type" name="source_type">
+								<option value="UPLOAD">Upload file</option>
+								<option value="GDRIVE_LINK">Google Drive link</option>
+							</select>
+						</div>
+						<div class="form-field">
+							<label for="file">File</label>
+							<input id="file" type="file" name="file" accept=".doc,.docx,.pdf,.ppt,.pptx"/>
+							<p class="form-field__hint">Word, PDF, or PowerPoint formats.</p>
+						</div>
+					</div>
+					<div class="form-field" style="margin-top: 1rem;">
+						<label for="gdrive_url">Google Drive URL</label>
+						<input id="gdrive_url" name="gdrive_url" type="url" placeholder="https://drive.google.com/..."/>
+					</div>
+				</section>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/admin/lessons">Cancel</a>
+					<button type="submit" class="btn btn--primary">Create Lesson</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+type ContentItem struct {
+	Key, Title, Status string
+}
+
+type AdminSiteSettingsData struct {
+	Settings  SiteSettingsView
+	UpdatedAt string
+}
+
+templ AdminSiteSettings(data AdminSiteSettingsData, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Site Settings", "settings", showUsersNav, toastMsg, successMsg, adminSiteSettingsBody(data, csrfName, csrfToken))
+}
+
+templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfToken string) {
+	@admin.PageHeader("Site Settings", "Manage church details shown on the public homepage.") {
+		if data.UpdatedAt != "" {
+			<span class="badge badge--muted">Last updated { data.UpdatedAt }</span>
+		}
+	}
+	<div class="card">
+		<div class="card__body">
+			<form id="admin-settings-form" method="post" action="/admin/settings" enctype="multipart/form-data">
+				@templates.CSRFField(csrfName, csrfToken)
+				<section class="form-section">
+					<h2 class="form-section__title">Church Information</h2>
+					<div class="form-field">
+						<label for="church_address">Address</label>
+						<input id="church_address" name="church_address" value={ data.Settings.ChurchAddress }/>
+					</div>
+					<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+						<div class="form-field">
+							<label for="main_verse">Main Verse</label>
+							<textarea id="main_verse" name="main_verse">{ data.Settings.MainVerse }</textarea>
+						</div>
+						<div class="form-field">
+							<label for="main_verse_ref">Main Verse Reference</label>
+							<input id="main_verse_ref" name="main_verse_ref" value={ data.Settings.MainVerseRef } placeholder="e.g. Ephesians 2:8"/>
+						</div>
+					</div>
+				</section>
+				<section class="form-section">
+					<h2 class="form-section__title">Contact &amp; Social</h2>
+					<div class="form-field">
+						<label for="google_maps_embed_url">Google Maps Embed URL</label>
+						<input id="google_maps_embed_url" name="google_maps_embed_url" type="url" value={ data.Settings.GoogleMapsEmbedURL }/>
+						<p class="form-field__hint">Paste the embed URL from Google Maps (Share → Embed a map).</p>
+					</div>
+					<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+						<div class="form-field">
+							<label for="facebook_url">Facebook URL</label>
+							<input id="facebook_url" name="facebook_url" type="url" value={ data.Settings.FacebookURL }/>
+						</div>
+						<div class="form-field">
+							<label for="youtube_url">YouTube URL</label>
+							<input id="youtube_url" name="youtube_url" type="url" value={ data.Settings.YouTubeURL }/>
+						</div>
+					</div>
+				</section>
+				<section class="form-section">
+					<h2 class="form-section__title">Pastor</h2>
+					<div class="pastor-profile-header">
+						<div
+							class={
+								templ.KV("photo-upload", true),
+								templ.KV("photo-upload--has-image", data.Settings.PastorImagePath != ""),
+							}
+							data-placeholder="/static/images/pastor-placeholder.svg"
+						>
+							<input
+								id="pastor_photo"
+								class="photo-upload__input"
+								type="file"
+								name="pastor_photo"
+								accept="image/png,image/jpeg,.jpg,.jpeg,.png"
+								data-max-bytes="5242880"
+							/>
+							<label for="pastor_photo" class="photo-upload__label">
+								<img
+									id="pastor_photo_preview"
+									class="photo-upload__preview"
+									if data.Settings.PastorImagePath != "" {
+										if data.UpdatedAt != "" {
+											src={ templ.URL(data.Settings.PastorImagePath + "?v=" + data.UpdatedAt) }
+										} else {
+											src={ templ.URL(data.Settings.PastorImagePath) }
+										}
+									}
+									alt={ "Photo of " + data.Settings.PastorName }
+								/>
+								<span class="photo-upload__placeholder" aria-hidden="true">
+									<i data-lucide="user-round"></i>
+									<span class="photo-upload__placeholder-text">Click to upload</span>
+								</span>
+								<span class="photo-upload__overlay" aria-hidden="true">
+									<i data-lucide="camera"></i>
+									<span>Change photo</span>
+								</span>
+							</label>
+						</div>
+						<div class="form-field pastor-profile-header__name">
+							<label for="pastor_name">Name</label>
+							<input id="pastor_name" name="pastor_name" value={ data.Settings.PastorName }/>
+							<p class="form-field__hint">PNG or JPEG, max 5 MB. Click the photo to upload or replace.</p>
+						</div>
+					</div>
+					<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+						<div class="form-field">
+							<label for="pastor_life_verse">Life Verse</label>
+							<textarea id="pastor_life_verse" name="pastor_life_verse">{ data.Settings.PastorLifeVerse }</textarea>
+						</div>
+						<div class="form-field">
+							<label for="pastor_life_verse_ref">Life Verse Reference</label>
+							<input id="pastor_life_verse_ref" name="pastor_life_verse_ref" value={ data.Settings.PastorLifeVerseRef } placeholder="e.g. Philippians 4:19"/>
+						</div>
+					</div>
+					<div class="form-field" style="margin-top: 1rem;">
+						<label for="pastor_bio">Biography (HTML)</label>
+						<textarea id="pastor_bio" name="pastor_bio" rows="6">{ data.Settings.PastorBio }</textarea>
+						<p class="form-field__hint">Basic HTML is supported (e.g. &lt;p&gt;, &lt;strong&gt;).</p>
+					</div>
+				</section>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/">View Website</a>
+					<button type="submit" class="btn btn--primary">Save Settings</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+templ AdminContent(items []ContentItem, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Content", "content", showUsersNav, toastMsg, successMsg, adminContentBody(items))
+}
+
+templ adminContentBody(items []ContentItem) {
+	@admin.PageHeader("Content Pages", "Manage static pages shown on the public website.") {
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("file-text", "No content pages", "Content pages will appear here once configured.") {}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Key</th>
+							<th>Title</th>
+							<th>Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td><code>{ item.Key }</code></td>
+								<td>{ item.Title }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+type UserItem struct {
+	ID, Email, UserType string
+}
+
+templ AdminUsers(items []UserItem, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Users", "users", showUsersNav, toastMsg, successMsg, adminUsersBody(items))
+}
+
+templ adminUsersBody(items []UserItem) {
+	@admin.PageHeader("Users", "Manage admin accounts and permissions.") {
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("users", "No users", "Admin users will appear here.") {}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Email</th>
+							<th>Role</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, u := range items {
+							<tr>
+								<td>{ u.Email }</td>
+								<td>@admin.StatusBadge(u.UserType)</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+type AuditItem struct {
+	Module, Activity, CreatedAt string
+}
+
+templ AdminAudit(items []AuditItem, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Audit Logs", "audit", showUsersNav, toastMsg, successMsg, adminAuditBody(items))
+}
+
+templ adminAuditBody(items []AuditItem) {
+	@admin.PageHeader("Audit Logs", "Append-only record of admin actions across all modules.") {
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("scroll-text", "No audit entries", "Activity will be logged here as admins make changes.") {}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Module</th>
+							<th>Activity</th>
+							<th>When</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td><code>{ item.Module }</code></td>
+								<td>{ item.Activity }</td>
+								<td>{ item.CreatedAt }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+type DownloadItem struct {
+	LessonID, IP, CreatedAt string
+}
+
+templ AdminDownloads(items []DownloadItem, showUsersNav bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Downloads", "downloads", showUsersNav, toastMsg, successMsg, adminDownloadsBody(items))
+}
+
+templ adminDownloadsBody(items []DownloadItem) {
+	@admin.PageHeader("Download Analytics", "Track when visitors download lesson materials.") {
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("download", "No downloads yet", "Download activity will appear here once visitors access lesson files.") {}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Lesson</th>
+							<th>IP Address</th>
+							<th>When</th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td><code>{ item.LessonID }</code></td>
+								<td>{ item.IP }</td>
+								<td>{ item.CreatedAt }</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+type ScheduleItem struct {
+	ID, Name, Days, StartTime, EndTime string
+	SortOrder int
+}
+
+type ScheduleFormData struct {
+	Name, StartTime, EndTime string
+	SortOrder int
+	Days map[string]bool
+}
+
+templ AdminSchedules(items []ScheduleItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Schedules", "schedules", showUsersNav, toastMsg, successMsg, adminSchedulesBody(items, csrfName, csrfToken))
+}
+
+templ adminSchedulesBody(items []ScheduleItem, csrfName string, csrfToken string) {
+	@admin.PageHeader("Schedules", "Manage worship services and meeting times.") {
+		<a class="btn btn--primary" href="/admin/schedules/new">
+			<i data-lucide="plus"></i>
+			New Schedule
+		</a>
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("calendar", "No schedules", "Create your first schedule entry.") {
+					<a class="btn btn--primary" href="/admin/schedules/new">
+						<i data-lucide="plus"></i>
+						New Schedule
+					</a>
+				}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Days</th>
+							<th>Time</th>
+							<th>Order</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td>{ item.Name }</td>
+								<td>{ item.Days }</td>
+								<td>{ item.StartTime } - { item.EndTime }</td>
+								<td>{ strconv.Itoa(item.SortOrder) }</td>
+								<td class="table-actions">
+									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/schedules/" + item.ID + "/edit") }>Edit</a>
+									<form method="post" action={ templ.URL("/admin/schedules/" + item.ID + "/delete") } style="display:inline;">
+										@templates.CSRFField(csrfName, csrfToken)
+										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this schedule?')">Delete</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+templ AdminScheduleForm(data ScheduleFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(scheduleFormTitle(id), "schedules", showUsersNav, toastMsg, successMsg, adminScheduleFormBody(data, id, csrfName, csrfToken))
+}
+
+func scheduleFormTitle(id string) string {
+	if id != "" {
+		return "Edit Schedule"
+	}
+	return "New Schedule"
+}
+
+templ adminScheduleFormBody(data ScheduleFormData, id string, csrfName string, csrfToken string) {
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<ol>
+			<li><a href="/admin/schedules">Schedules</a></li>
+			<li aria-current="page">{ scheduleFormTitle(id) }</li>
+		</ol>
+	</nav>
+	<div class="card">
+		<div class="card__body">
+			<form method="post" action={ scheduleFormAction(id) }>
+				@templates.CSRFField(csrfName, csrfToken)
+				<div class="form-field">
+					<label for="name">Name</label>
+					<input id="name" name="name" value={ data.Name } required/>
+				</div>
+				<fieldset class="form-field" style="margin-top: 1rem;">
+					<legend>Days</legend>
+					<div class="checkbox-grid">
+						@scheduleDayCheckbox("MONDAY", "Monday", data.Days)
+						@scheduleDayCheckbox("TUESDAY", "Tuesday", data.Days)
+						@scheduleDayCheckbox("WEDNESDAY", "Wednesday", data.Days)
+						@scheduleDayCheckbox("THURSDAY", "Thursday", data.Days)
+						@scheduleDayCheckbox("FRIDAY", "Friday", data.Days)
+						@scheduleDayCheckbox("SATURDAY", "Saturday", data.Days)
+						@scheduleDayCheckbox("SUNDAY", "Sunday", data.Days)
+					</div>
+				</fieldset>
+				<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+					<div class="form-field">
+						<label for="start_time">Start Time</label>
+						<input id="start_time" name="start_time" type="time" value={ data.StartTime } required/>
+					</div>
+					<div class="form-field">
+						<label for="end_time">End Time</label>
+						<input id="end_time" name="end_time" type="time" value={ data.EndTime } required/>
+					</div>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="sort_order">Sort Order</label>
+					<input id="sort_order" name="sort_order" type="number" value={ strconv.Itoa(data.SortOrder) }/>
+				</div>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/admin/schedules">Cancel</a>
+					<button type="submit" class="btn btn--primary">{ scheduleFormSubmitLabel(id) }</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+func scheduleFormAction(id string) string {
+	if id != "" {
+		return "/admin/schedules/" + id + "/edit"
+	}
+	return "/admin/schedules/new"
+}
+
+func scheduleFormSubmitLabel(id string) string {
+	if id != "" {
+		return "Save Changes"
+	}
+	return "Create Schedule"
+}
+
+templ scheduleDayCheckbox(value, label string, days map[string]bool) {
+	<label class="checkbox-label">
+		if days[value] {
+			<input type="checkbox" name="days" value={ value } checked/>
+		} else {
+			<input type="checkbox" name="days" value={ value }/>
+		}
+		{ label }
+	</label>
+}
+
+type MinistryItem struct {
+	ID, Name, Status string
+	SortOrder int
+}
+
+type MinistryImageItem struct {
+	ID, AltText, FilePath string
+}
+
+type MinistryFormData struct {
+	Name, Description, Status string
+	SortOrder int
+}
+
+templ AdminMinistries(items []MinistryItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Ministries", "ministries", showUsersNav, toastMsg, successMsg, adminMinistriesBody(items, csrfName, csrfToken))
+}
+
+templ adminMinistriesBody(items []MinistryItem, csrfName string, csrfToken string) {
+	@admin.PageHeader("Ministries", "Manage ministry listings and photos.") {
+		<a class="btn btn--primary" href="/admin/ministries/new">
+			<i data-lucide="plus"></i>
+			New Ministry
+		</a>
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("heart-handshake", "No ministries", "Create your first ministry entry.") {
+					<a class="btn btn--primary" href="/admin/ministries/new">
+						<i data-lucide="plus"></i>
+						New Ministry
+					</a>
+				}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Name</th>
+							<th>Status</th>
+							<th>Order</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td>{ item.Name }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+								<td>{ strconv.Itoa(item.SortOrder) }</td>
+								<td class="table-actions">
+									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/ministries/" + item.ID + "/edit") }>Edit</a>
+									<form method="post" action={ templ.URL("/admin/ministries/" + item.ID + "/delete") } style="display:inline;">
+										@templates.CSRFField(csrfName, csrfToken)
+										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this ministry?')">Delete</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+templ AdminMinistryForm(data MinistryFormData, images []MinistryImageItem, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(ministryFormTitle(id), "ministries", showUsersNav, toastMsg, successMsg, adminMinistryFormBody(data, images, id, csrfName, csrfToken))
+}
+
+func ministryFormTitle(id string) string {
+	if id != "" {
+		return "Edit Ministry"
+	}
+	return "New Ministry"
+}
+
+templ adminMinistryFormBody(data MinistryFormData, images []MinistryImageItem, id string, csrfName string, csrfToken string) {
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<ol>
+			<li><a href="/admin/ministries">Ministries</a></li>
+			<li aria-current="page">{ ministryFormTitle(id) }</li>
+		</ol>
+	</nav>
+	<div class="card">
+		<div class="card__body">
+			<form method="post" action={ ministryFormAction(id) } enctype="multipart/form-data">
+				@templates.CSRFField(csrfName, csrfToken)
+				<div class="form-field">
+					<label for="name">Name</label>
+					<input id="name" name="name" value={ data.Name } required/>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="description">Description (HTML)</label>
+					<textarea id="description" name="description" rows="6">{ data.Description }</textarea>
+				</div>
+				<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+					<div class="form-field">
+						<label for="status">Status</label>
+						<select id="status" name="status">
+							@publishStatusOption("DRAFT", data.Status)
+							@publishStatusOption("PUBLISHED", data.Status)
+						</select>
+					</div>
+					<div class="form-field">
+						<label for="sort_order">Sort Order</label>
+						<input id="sort_order" name="sort_order" type="number" value={ strconv.Itoa(data.SortOrder) }/>
+					</div>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="images">Images</label>
+					<input id="images" name="images" type="file" accept="image/png,image/jpeg,.jpg,.jpeg,.png" multiple/>
+					<p class="form-field__hint">PNG or JPEG, max 5 MB each. Select multiple files to upload.</p>
+				</div>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/admin/ministries">Cancel</a>
+					<button type="submit" class="btn btn--primary">{ ministryFormSubmitLabel(id) }</button>
+				</div>
+			</form>
+			if len(images) > 0 {
+				<div class="form-section" style="margin-top: 1.5rem;">
+					<h2 class="form-section__title">Current Images</h2>
+					<div class="image-grid">
+						for _, img := range images {
+							<div class="image-grid__item">
+								<img src={ templ.URL(img.FilePath) } alt={ img.AltText } class="image-grid__thumb"/>
+								<form method="post" action={ templ.URL("/admin/ministries/" + id + "/images/" + img.ID + "/delete") }>
+									@templates.CSRFField(csrfName, csrfToken)
+									<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this image?')">Remove</button>
+								</form>
+							</div>
+						}
+					</div>
+				</div>
+			}
+		</div>
+	</div>
+}
+
+func ministryFormAction(id string) string {
+	if id != "" {
+		return "/admin/ministries/" + id + "/edit"
+	}
+	return "/admin/ministries/new"
+}
+
+func ministryFormSubmitLabel(id string) string {
+	if id != "" {
+		return "Save Changes"
+	}
+	return "Create Ministry"
+}
+
+type ShowcaseItem struct {
+	ID, Title, Status, FilePath string
+	SortOrder int
+}
+
+type ShowcaseFormData struct {
+	Title, AltText, Status, FilePath string
+	SortOrder int
+}
+
+templ AdminShowcase(items []ShowcaseItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Showcase", "showcase", showUsersNav, toastMsg, successMsg, adminShowcaseBody(items, csrfName, csrfToken))
+}
+
+templ adminShowcaseBody(items []ShowcaseItem, csrfName string, csrfToken string) {
+	@admin.PageHeader("Showcase Images", "Manage gallery carousel images for the public site.") {
+		<a class="btn btn--primary" href="/admin/showcase/new">
+			<i data-lucide="plus"></i>
+			New Image
+		</a>
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("image", "No showcase images", "Upload your first gallery image.") {
+					<a class="btn btn--primary" href="/admin/showcase/new">
+						<i data-lucide="plus"></i>
+						New Image
+					</a>
+				}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Preview</th>
+							<th>Title</th>
+							<th>Status</th>
+							<th>Order</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td>
+									<img src={ templ.URL(item.FilePath) } alt="" class="table-thumb" width="80" height="50"/>
+								</td>
+								<td>{ item.Title }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+								<td>{ strconv.Itoa(item.SortOrder) }</td>
+								<td class="table-actions">
+									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/showcase/" + item.ID + "/edit") }>Edit</a>
+									<form method="post" action={ templ.URL("/admin/showcase/" + item.ID + "/delete") } style="display:inline;">
+										@templates.CSRFField(csrfName, csrfToken)
+										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this image?')">Delete</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+templ AdminShowcaseForm(data ShowcaseFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(showcaseFormTitle(id), "showcase", showUsersNav, toastMsg, successMsg, adminShowcaseFormBody(data, id, csrfName, csrfToken))
+}
+
+func showcaseFormTitle(id string) string {
+	if id != "" {
+		return "Edit Showcase Image"
+	}
+	return "New Showcase Image"
+}
+
+templ adminShowcaseFormBody(data ShowcaseFormData, id string, csrfName string, csrfToken string) {
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<ol>
+			<li><a href="/admin/showcase">Showcase</a></li>
+			<li aria-current="page">{ showcaseFormTitle(id) }</li>
+		</ol>
+	</nav>
+	<div class="card">
+		<div class="card__body">
+			<form method="post" action={ showcaseFormAction(id) } enctype="multipart/form-data">
+				@templates.CSRFField(csrfName, csrfToken)
+				<div class="form-field">
+					<label for="title">Title / Caption</label>
+					<input id="title" name="title" value={ data.Title } required/>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="alt_text">Alt Text</label>
+					<input id="alt_text" name="alt_text" value={ data.AltText }/>
+				</div>
+				<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+					<div class="form-field">
+						<label for="status">Status</label>
+						<select id="status" name="status">
+							@publishStatusOption("DRAFT", data.Status)
+							@publishStatusOption("PUBLISHED", data.Status)
+						</select>
+					</div>
+					<div class="form-field">
+						<label for="sort_order">Sort Order</label>
+						<input id="sort_order" name="sort_order" type="number" value={ strconv.Itoa(data.SortOrder) }/>
+					</div>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="image">Image</label>
+					if id == "" {
+						<input id="image" name="image" type="file" accept="image/png,image/jpeg,.jpg,.jpeg,.png" required/>
+					} else {
+						<input id="image" name="image" type="file" accept="image/png,image/jpeg,.jpg,.jpeg,.png"/>
+					}
+					<p class="form-field__hint">PNG or JPEG, max 5 MB. Leave empty on edit to keep the current image.</p>
+					if data.FilePath != "" {
+						<img src={ templ.URL(data.FilePath) } alt="" class="form-preview" style="margin-top: 0.75rem; max-width: 240px; border-radius: 8px;"/>
+					}
+				</div>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/admin/showcase">Cancel</a>
+					<button type="submit" class="btn btn--primary">{ showcaseFormSubmitLabel(id) }</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+func showcaseFormAction(id string) string {
+	if id != "" {
+		return "/admin/showcase/" + id + "/edit"
+	}
+	return "/admin/showcase/new"
+}
+
+func showcaseFormSubmitLabel(id string) string {
+	if id != "" {
+		return "Save Changes"
+	}
+	return "Create Image"
+}
+
+templ publishStatusOption(value, selected string) {
+	if value == selected {
+		<option value={ value } selected>{ value }</option>
+	} else {
+		<option value={ value }>{ value }</option>
+	}
+}

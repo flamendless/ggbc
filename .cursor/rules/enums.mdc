@@ -1,0 +1,13 @@
+---
+description: Typed enum conventions (cchoice style)
+globs:
+  - internal/enums/**/*
+  - internal/service/**/*
+alwaysApply: true
+---
+
+- Domain values live in `internal/enums/` as typed ints with `go tool stringer`.
+- Every enum: `_UNDEFINED` iota zero, `ParseXToEnum` with `strings.ToUpper`, `IsValid()`, `AllX` slice.
+- Services compare enums only - never raw status/module strings.
+- DB stores `enum.String()` as UPPERCASE TEXT; sqlc returns strings - parse at service boundary.
+- Proto enums map through `internal/convert/`.

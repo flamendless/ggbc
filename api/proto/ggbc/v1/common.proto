@@ -1,0 +1,179 @@
+syntax = "proto3";
+
+package ggbc.v1;
+
+option go_package = "github.com/flamendless/ggbc/gen/ggbc/v1;ggbcv1";
+
+import "google/protobuf/timestamp.proto";
+
+enum UserType {
+  USER_TYPE_UNSPECIFIED = 0;
+  USER_TYPE_SUPERUSER = 1;
+  USER_TYPE_EDITOR = 2;
+  USER_TYPE_VIEWER = 3;
+}
+
+enum AccountStatus {
+  ACCOUNT_STATUS_UNSPECIFIED = 0;
+  ACCOUNT_STATUS_ACTIVE = 1;
+  ACCOUNT_STATUS_INACTIVE = 2;
+  ACCOUNT_STATUS_LOCKED = 3;
+  ACCOUNT_STATUS_PENDING = 4;
+}
+
+enum LessonStatus {
+  LESSON_STATUS_UNSPECIFIED = 0;
+  LESSON_STATUS_DRAFT = 1;
+  LESSON_STATUS_PUBLISHED = 2;
+  LESSON_STATUS_ARCHIVED = 3;
+}
+
+enum LessonSourceType {
+  LESSON_SOURCE_TYPE_UNSPECIFIED = 0;
+  LESSON_SOURCE_TYPE_UPLOAD = 1;
+  LESSON_SOURCE_TYPE_GDRIVE_LINK = 2;
+}
+
+enum ContentPageKey {
+  CONTENT_PAGE_KEY_UNSPECIFIED = 0;
+  CONTENT_PAGE_KEY_ABOUT = 1;
+  CONTENT_PAGE_KEY_HISTORY = 2;
+  CONTENT_PAGE_KEY_MISSION = 3;
+  CONTENT_PAGE_KEY_VISION = 4;
+  CONTENT_PAGE_KEY_GOALS = 5;
+}
+
+enum ContentPageStatus {
+  CONTENT_PAGE_STATUS_UNSPECIFIED = 0;
+  CONTENT_PAGE_STATUS_DRAFT = 1;
+  CONTENT_PAGE_STATUS_PUBLISHED = 2;
+}
+
+enum MediaStatus {
+  MEDIA_STATUS_UNSPECIFIED = 0;
+  MEDIA_STATUS_DRAFT = 1;
+  MEDIA_STATUS_PUBLISHED = 2;
+}
+
+enum MediaSourceType {
+  MEDIA_SOURCE_TYPE_UNSPECIFIED = 0;
+  MEDIA_SOURCE_TYPE_UPLOAD = 1;
+  MEDIA_SOURCE_TYPE_EXTERNAL_URL = 2;
+}
+
+enum AuditModule {
+  AUDIT_MODULE_UNSPECIFIED = 0;
+  AUDIT_MODULE_AUTH = 1;
+  AUDIT_MODULE_USER = 2;
+  AUDIT_MODULE_LESSON = 3;
+  AUDIT_MODULE_CONTENT = 4;
+  AUDIT_MODULE_MEDIA = 5;
+}
+
+enum AuditActivity {
+  AUDIT_ACTIVITY_UNSPECIFIED = 0;
+  AUDIT_ACTIVITY_LOGIN = 1;
+  AUDIT_ACTIVITY_LOGOUT = 2;
+  AUDIT_ACTIVITY_LOGIN_FAILED = 3;
+  AUDIT_ACTIVITY_CREATE = 4;
+  AUDIT_ACTIVITY_UPDATE = 5;
+  AUDIT_ACTIVITY_DELETE = 6;
+  AUDIT_ACTIVITY_PUBLISH = 7;
+  AUDIT_ACTIVITY_DOWNLOAD = 8;
+  AUDIT_ACTIVITY_PASSWORD_RESET = 9;
+}
+
+message PageRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+}
+
+message PageResponse {
+  int32 total = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  UserType user_type = 3;
+  AccountStatus account_status = 4;
+  string first_name = 5;
+  string last_name = 6;
+  google.protobuf.Timestamp last_login_at = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message LessonSeries {
+  string id = 1;
+  string title = 2;
+  string slug = 3;
+  string description = 4;
+}
+
+message Tag {
+  string id = 1;
+  string name = 2;
+}
+
+message Lesson {
+  string id = 1;
+  string title = 2;
+  string slug = 3;
+  string description = 4;
+  google.protobuf.Timestamp preached_at = 5;
+  string scripture_ref = 6;
+  string bible_book = 7;
+  string series_id = 8;
+  LessonStatus status = 9;
+  LessonSourceType source_type = 10;
+  string gdrive_url = 11;
+  string original_filename = 12;
+  string mime_type = 13;
+  int64 file_size = 14;
+  repeated Tag tags = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
+
+message ContentPage {
+  string id = 1;
+  ContentPageKey page_key = 2;
+  string title = 3;
+  string body_html = 4;
+  ContentPageStatus status = 5;
+  int32 sort_order = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message MediaAsset {
+  string id = 1;
+  string title = 2;
+  string alt_text = 3;
+  MediaSourceType source_type = 4;
+  string external_url = 5;
+  MediaStatus status = 6;
+  int32 sort_order = 7;
+}
+
+message AuditLogEntry {
+  string id = 1;
+  string user_id = 2;
+  AuditModule module = 3;
+  AuditActivity activity = 4;
+  string ip_address = 5;
+  string old_value = 6;
+  string new_value = 7;
+  string remarks = 8;
+  string record_ref = 9;
+  google.protobuf.Timestamp created_at = 10;
+}
+
+message DownloadLogEntry {
+  string id = 1;
+  string lesson_id = 2;
+  string ip_address = 3;
+  string user_agent = 4;
+  google.protobuf.Timestamp created_at = 5;
+}

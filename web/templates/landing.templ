@@ -1,0 +1,23 @@
+package templates
+
+templ LandingLayout(title string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="description" content="Gospel of Grace Baptist Church - General Trias, Cavite, Philippines"/>
+			<title>{ title }</title>
+			@FaviconLinks()
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/static/css/landing.css"/>
+			<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+			<script src="/static/js/landing.js" defer></script>
+		</head>
+		<body>
+			@body
+		</body>
+	</html>
+}
