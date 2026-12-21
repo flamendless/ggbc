@@ -1,0 +1,235 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/flamendless/ggbc/web/templates"
+)
+
+type CalendarDayCell struct {
+	Day        int
+	InMonth    bool
+	IsToday    bool
+	IsSelected bool
+	HasEvents  bool
+	Year       int
+	Month      int
+	LinkQuery  string
+}
+
+type CalendarEventView struct {
+	Title       string
+	TimeLabel   string
+	Location    string
+	Description string
+}
+
+type CalendarData struct {
+	Year           int
+	Month          int
+	MonthLabel     string
+	PrevLink       string
+	NextLink       string
+	TodayLink      string
+	SelectedLabel  string
+	Cells          []CalendarDayCell
+	SelectedEvents []CalendarEventView
+}
+
+type CalendarPageData struct {
+	ChurchName   string
+	ScheduleLine string
+	Settings     SiteSettingsView
+	Calendar     CalendarData
+}
+
+templ CalendarPage(data CalendarPageData) {
+	@calendarLayout("Calendar — "+data.ChurchName, calendarBody(data))
+}
+
+templ calendarLayout(title string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="description" content="Church calendar — Gospel of Grace Baptist Church"/>
+			<title>{ title }</title>
+			@templates.FaviconLinks()
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/static/css/landing.css"/>
+			<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+			<script src="/static/js/landing.js" defer></script>
+			<script src="/static/js/calendar.js" defer></script>
+		</head>
+		<body>
+			@body
+		</body>
+	</html>
+}
+
+templ calendarBody(data CalendarPageData) {
+	@calendarScheduleBar(data.ScheduleLine)
+	@calendarNavbar(data.ChurchName)
+	<main class="calendar-page" id="calendar-page">
+		<div class="container calendar-page__inner">
+			<header class="calendar-page__header animate-fade-up">
+				<p class="calendar-page__eyebrow">What&apos;s happening</p>
+				<h1 class="calendar-page__title">Church Calendar</h1>
+			</header>
+			<div class="calendar-layout animate-fade-up animate-delay-1">
+				<section class="calendar" aria-label="Month view">
+					<div class="calendar__toolbar">
+						<div class="calendar__nav">
+							<a class="calendar__nav-btn" href={ templ.URL("/calendar" + data.Calendar.PrevLink) } aria-label="Previous month">
+								<i data-lucide="chevron-left"></i>
+							</a>
+							<a class="calendar__today-btn" href={ templ.URL("/calendar" + data.Calendar.TodayLink) }>Today</a>
+							<a class="calendar__nav-btn" href={ templ.URL("/calendar" + data.Calendar.NextLink) } aria-label="Next month">
+								<i data-lucide="chevron-right"></i>
+							</a>
+						</div>
+						<h2 class="calendar__month">{ data.Calendar.MonthLabel }</h2>
+					</div>
+					<div class="calendar__weekdays" aria-hidden="true">
+						<span>Sun</span>
+						<span>Mon</span>
+						<span>Tue</span>
+						<span>Wed</span>
+						<span>Thu</span>
+						<span>Fri</span>
+						<span>Sat</span>
+					</div>
+					<div class="calendar__grid" role="grid" aria-label={ data.Calendar.MonthLabel }>
+						for _, cell := range data.Calendar.Cells {
+							@calendarDayCell(cell)
+						}
+					</div>
+				</section>
+				<aside class="calendar-agenda" aria-labelledby="calendar-agenda-heading">
+					<h2 id="calendar-agenda-heading" class="calendar-agenda__title">{ data.Calendar.SelectedLabel }</h2>
+					if len(data.Calendar.SelectedEvents) == 0 {
+						<p class="calendar-agenda__empty">No events scheduled for this day.</p>
+					} else {
+						<ul class="calendar-agenda__list">
+							for _, ev := range data.Calendar.SelectedEvents {
+								<li class="calendar-agenda__item">
+									<p class="calendar-agenda__time">{ ev.TimeLabel }</p>
+									<h3 class="calendar-agenda__event-title">{ ev.Title }</h3>
+									if ev.Location != "" {
+										<p class="calendar-agenda__location">
+											<i data-lucide="map-pin" aria-hidden="true"></i>
+											{ ev.Location }
+										</p>
+									}
+									if ev.Description != "" {
+										<div class="calendar-agenda__desc">@templ.Raw(ev.Description)</div>
+									}
+								</li>
+							}
+						</ul>
+					}
+				</aside>
+			</div>
+		</div>
+	</main>
+	@calendarFooter(data)
+}
+
+func calendarDayClasses(cell CalendarDayCell) string {
+	c := "calendar__day"
+	if !cell.InMonth {
+		c += " calendar__day--outside"
+	}
+	if cell.IsToday {
+		c += " calendar__day--today"
+	}
+	if cell.IsSelected {
+		c += " calendar__day--selected"
+	}
+	if cell.HasEvents {
+		c += " calendar__day--has-events"
+	}
+	return c
+}
+
+templ calendarDayCell(cell CalendarDayCell) {
+	<a
+		class={ calendarDayClasses(cell) }
+		href={ templ.URL("/calendar" + cell.LinkQuery) }
+		role="gridcell"
+		aria-label={ strconv.Itoa(cell.Day) }
+		if cell.IsSelected {
+			aria-current="date"
+		}
+	>
+		<span class="calendar__day-num">{ strconv.Itoa(cell.Day) }</span>
+		if cell.HasEvents {
+			<span class="calendar__day-marker" aria-hidden="true"></span>
+		}
+	</a>
+}
+
+templ calendarScheduleBar(scheduleLine string) {
+	if scheduleLine != "" {
+		<div class="schedule-bar" aria-label="Service times">
+			<div class="container schedule-bar__inner">
+				<p class="schedule-bar__text">{ scheduleLine }</p>
+			</div>
+		</div>
+	}
+}
+
+templ calendarNavbar(churchName string) {
+	<header class="site-header is-scrolled" id="top">
+		<nav class="nav container" aria-label="Main navigation">
+			<a href="/" class="nav__brand">
+				<img src="/static/images/logo.png" alt="" class="nav__logo" width="40" height="40"/>
+				<span class="nav__name">{ churchName }</span>
+			</a>
+			<button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
+				<i data-lucide="menu" class="nav__toggle-icon nav__toggle-icon--open"></i>
+				<i data-lucide="x" class="nav__toggle-icon nav__toggle-icon--close"></i>
+			</button>
+			<ul class="nav__menu" id="nav-menu">
+				<li><a href="/#about" class="nav__link">About</a></li>
+				<li><a href="/#gallery" class="nav__link">Gallery</a></li>
+				<li><a href="/#pastor" class="nav__link">Our Pastor</a></li>
+				<li><a href="/#connect" class="nav__link">Connect</a></li>
+				<li><a href="/calendar" class="nav__link nav__link--active">Calendar</a></li>
+				<li><a href="/lessons" class="nav__link nav__link--cta">Lessons</a></li>
+			</ul>
+		</nav>
+	</header>
+}
+
+templ calendarFooter(data CalendarPageData) {
+	<footer class="footer">
+		<div class="container footer__grid">
+			<div class="footer__brand">
+				<p class="footer__name">{ data.ChurchName }</p>
+				if data.Settings.ChurchAddress != "" {
+					<p class="footer__address">{ data.Settings.ChurchAddress }</p>
+				}
+			</div>
+			<nav class="footer__col" aria-label="Quick links">
+				<h3 class="footer__heading">Quick links</h3>
+				<ul>
+					<li><a href="/">Home</a></li>
+					<li><a href="/calendar">Calendar</a></li>
+					<li><a href="/lessons">Lessons</a></li>
+				</ul>
+			</nav>
+		</div>
+		<div class="footer__bottom">
+			<div class="container footer__bottom-inner">
+				if data.ScheduleLine != "" {
+					<p class="footer__schedule">{ data.ScheduleLine }</p>
+				}
+				<p class="footer__copy">&copy; { data.ChurchName }</p>
+			</div>
+		</div>
+	</footer>
+}

@@ -17,7 +17,8 @@ type Deps struct {
 	SiteSettings *service.SiteSettingsService
 	Schedules    *service.ScheduleService
 	Ministries   *service.MinistryService
-	Showcase     *service.ShowcaseService
+	Showcase       *service.ShowcaseService
+	CalendarEvents *service.CalendarEventService
 	Audit        *service.AuditService
 	Media        *service.MediaService
 	AnonUpload   *service.AnonUploadService

@@ -61,6 +61,7 @@ templ adminDashboardBody(lessonCount int) {
 		@admin.QuickLink("/admin/content", "file-text", "Content Pages", "Edit About, Mission, Vision")
 		@admin.QuickLink("/admin/settings", "settings", "Site Settings", "Church info, pastor, and contact details")
 		@admin.QuickLink("/admin/schedules", "calendar", "Schedules", "Manage worship and meeting times")
+		@admin.QuickLink("/admin/calendar-events", "calendar-days", "Calendar Events", "Add dated church events for the public calendar")
 		@admin.QuickLink("/admin/ministries", "heart-handshake", "Ministries", "Manage ministry listings and photos")
 		@admin.QuickLink("/admin/showcase", "image", "Showcase", "Manage gallery carousel images")
 		@admin.QuickLink("/admin/audit-logs", "scroll-text", "Audit Logs", "Review recent admin activity")
@@ -963,6 +964,182 @@ func showcaseFormSubmitLabel(id string) string {
 		return "Save Changes"
 	}
 	return "Create Image"
+}
+
+type CalendarEventItem struct {
+	ID, Title, When, Status string
+}
+
+type CalendarEventFormData struct {
+	Title, Description, Location string
+	StartDate, StartTime, EndDate, EndTime string
+	AllDay bool
+	Status string
+}
+
+templ AdminCalendarEvents(items []CalendarEventItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Calendar Events", "calendar-events", showUsersNav, toastMsg, successMsg, adminCalendarEventsBody(items, csrfName, csrfToken))
+}
+
+templ adminCalendarEventsBody(items []CalendarEventItem, csrfName string, csrfToken string) {
+	@admin.PageHeader("Calendar Events", "Dated events shown on the public calendar page.") {
+		<a class="btn btn--primary" href="/admin/calendar-events/new">
+			<i data-lucide="plus"></i>
+			New Event
+		</a>
+	}
+	if len(items) == 0 {
+		<div class="card">
+			<div class="card__body">
+				@admin.EmptyState("calendar-days", "No events", "Create your first calendar event.") {
+					<a class="btn btn--primary" href="/admin/calendar-events/new">
+						<i data-lucide="plus"></i>
+						New Event
+					</a>
+				}
+			</div>
+		</div>
+	} else {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Title</th>
+							<th>When</th>
+							<th>Status</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, item := range items {
+							<tr>
+								<td>{ item.Title }</td>
+								<td>{ item.When }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+								<td class="table-actions">
+									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/calendar-events/" + item.ID + "/edit") }>Edit</a>
+									<form method="post" action={ templ.URL("/admin/calendar-events/" + item.ID + "/delete") } style="display:inline;">
+										@templates.CSRFField(csrfName, csrfToken)
+										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this event?')">Delete</button>
+									</form>
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	}
+}
+
+templ AdminCalendarEventForm(data CalendarEventFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(calendarEventFormTitle(id), "calendar-events", showUsersNav, toastMsg, successMsg, adminCalendarEventFormBody(data, id, csrfName, csrfToken))
+}
+
+func calendarEventFormTitle(id string) string {
+	if id != "" {
+		return "Edit Calendar Event"
+	}
+	return "New Calendar Event"
+}
+
+templ adminCalendarEventFormBody(data CalendarEventFormData, id string, csrfName string, csrfToken string) {
+	<nav class="breadcrumb" aria-label="Breadcrumb">
+		<ol>
+			<li><a href="/admin/calendar-events">Calendar Events</a></li>
+			<li aria-current="page">{ calendarEventFormTitle(id) }</li>
+		</ol>
+	</nav>
+	<div class="card">
+		<div class="card__body">
+			<form method="post" action={ calendarEventFormAction(id) } id="calendar-event-form">
+				@templates.CSRFField(csrfName, csrfToken)
+				<div class="form-field">
+					<label for="title">Title</label>
+					<input id="title" name="title" value={ data.Title } required/>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="description">Description (HTML)</label>
+					<textarea id="description" name="description" rows="4">{ data.Description }</textarea>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="location">Location</label>
+					<input id="location" name="location" value={ data.Location }/>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label class="checkbox-label">
+						if data.AllDay {
+							<input type="checkbox" name="all_day" id="all_day" checked data-calendar-all-day/>
+						} else {
+							<input type="checkbox" name="all_day" id="all_day" data-calendar-all-day/>
+						}
+						All day
+					</label>
+				</div>
+				<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+					<div class="form-field">
+						<label for="start_date">Start date</label>
+						<input id="start_date" name="start_date" type="date" value={ data.StartDate } required/>
+					</div>
+					<div class="form-field calendar-event-time">
+						<label for="start_time">Start time</label>
+						<input id="start_time" name="start_time" type="time" value={ data.StartTime }/>
+					</div>
+					<div class="form-field">
+						<label for="end_date">End date</label>
+						<input id="end_date" name="end_date" type="date" value={ data.EndDate } required/>
+					</div>
+					<div class="form-field calendar-event-time">
+						<label for="end_time">End time</label>
+						<input id="end_time" name="end_time" type="time" value={ data.EndTime }/>
+					</div>
+				</div>
+				<div class="form-field" style="margin-top: 1rem;">
+					<label for="status">Status</label>
+					<select id="status" name="status">
+						@publishStatusOption("DRAFT", data.Status)
+						@publishStatusOption("PUBLISHED", data.Status)
+					</select>
+				</div>
+				<div class="form-actions">
+					<a class="btn btn--secondary" href="/admin/calendar-events">Cancel</a>
+					<button type="submit" class="btn btn--primary">{ calendarEventFormSubmitLabel(id) }</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script>
+		(function () {
+			var cb = document.getElementById("all_day");
+			var timeFields = document.querySelectorAll(".calendar-event-time");
+			if (!cb) return;
+			function sync() {
+				timeFields.forEach(function (el) {
+					el.style.display = cb.checked ? "none" : "";
+					el.querySelectorAll("input").forEach(function (inp) {
+						inp.required = !cb.checked;
+					});
+				});
+			}
+			cb.addEventListener("change", sync);
+			sync();
+		})();
+	</script>
+}
+
+func calendarEventFormAction(id string) string {
+	if id != "" {
+		return "/admin/calendar-events/" + id + "/edit"
+	}
+	return "/admin/calendar-events/new"
+}
+
+func calendarEventFormSubmitLabel(id string) string {
+	if id != "" {
+		return "Save Changes"
+	}
+	return "Create Event"
 }
 
 templ publishStatusOption(value, selected string) {
