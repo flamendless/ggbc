@@ -8,7 +8,8 @@ When to use each design sub-skill.
 |-------|---------|-----------|
 | brand | Brand identity, voice, assets | SKILL.md + 10 references + 3 scripts |
 | design-system | Token architecture, specs | SKILL.md + 7 references + 2 scripts |
-| ui-styling | Component implementation | SKILL.md + 7 references + 2 scripts |
+| ui-styling | Component implementation (React/Tailwind/shadcn) | SKILL.md + 7 references + 2 scripts |
+| frontend-design | Distinctive HTML/CSS, motion, layout art direction | SKILL.md + references (incl. ggbc-stack) |
 | logo-design | AI logo generation (55 styles, 30 palettes) | SKILL.md + 4 references + 2 scripts |
 | cip-design | Corporate Identity Program (50 deliverables) | SKILL.md + 3 references + 3 scripts |
 | slides | HTML presentations with Chart.js | SKILL.md + 4 references |
@@ -38,13 +39,19 @@ When to use each design sub-skill.
 - Document state and variants
 
 ### Implementation Tasks
-**→ ui-styling**
+**→ ui-styling** (React/Tailwind apps) or **→ frontend-design** (HTML/CSS/templ, banners, creatives)
 
+**ui-styling:**
 - Add shadcn/ui components
 - Style with Tailwind classes
 - Implement dark mode
 - Create responsive layouts
 - Build accessible components
+
+**frontend-design:**
+- Public/admin page layout and visual polish in GGBC (templ + static CSS)
+- Campaign banners and social HTML with strong art direction
+- CSS motion and editorial composition without generic AI layouts
 
 ### Logo Design Tasks
 **→ logo-design**
