@@ -1,0 +1,113 @@
+package pages
+
+import "github.com/flamendless/ggbc/web/templates"
+
+type AnonUploadFormData struct {
+	Title         string
+	Occasion      string
+	OccasionOther string
+	UploaderName  string
+}
+
+templ AnonUploadPassword(errorMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.Layout("Upload access", anonUploadPasswordBody(errorMsg, successMsg, csrfName, csrfToken))
+}
+
+templ anonUploadPasswordBody(errorMsg string, successMsg string, csrfName string, csrfToken string) {
+	<section class="anon-upload">
+		<header class="anon-upload__header">
+			<h1>Contributor upload</h1>
+			<p>Enter the shared password to continue.</p>
+		</header>
+		if errorMsg != "" {
+			<p class="anon-upload__alert anon-upload__alert--error" role="alert">{ errorMsg }</p>
+		}
+		if successMsg != "" {
+			<p class="anon-upload__alert anon-upload__alert--success" role="status">{ successMsg }</p>
+		}
+		<form method="post" action="/anon/upload" class="anon-upload__form">
+			@templates.CSRFField(csrfName, csrfToken)
+			<div class="anon-upload__field">
+				<label for="password">Password</label>
+				<input id="password" name="password" type="password" required autocomplete="current-password" autofocus/>
+			</div>
+			<button type="submit" class="anon-upload__submit">Continue</button>
+		</form>
+	</section>
+}
+
+templ AnonUploadForm(errorMsg string, successMsg string, data AnonUploadFormData, csrfName string, csrfToken string) {
+	@templates.Layout("Upload material", anonUploadFormBody(errorMsg, successMsg, data, csrfName, csrfToken))
+}
+
+templ anonUploadFormBody(errorMsg string, successMsg string, data AnonUploadFormData, csrfName string, csrfToken string) {
+	<section class="anon-upload">
+		<header class="anon-upload__header">
+			<h1>Upload material</h1>
+			<p>Word, PDF, PowerPoint, or Markdown (max 10 MB).</p>
+		</header>
+		if errorMsg != "" {
+			<p class="anon-upload__alert anon-upload__alert--error" role="alert">{ errorMsg }</p>
+		}
+		if successMsg != "" {
+			<p class="anon-upload__alert anon-upload__alert--success" role="status">{ successMsg }</p>
+		}
+		<form
+			method="post"
+			action="/anon/upload"
+			enctype="multipart/form-data"
+			class="anon-upload__form"
+		>
+			@templates.CSRFField(csrfName, csrfToken)
+			<div class="anon-upload__field">
+				<label for="title">Title <span class="anon-upload__required" aria-hidden="true">*</span></label>
+				<input id="title" name="title" value={ data.Title } required autocomplete="off"/>
+			</div>
+			<div class="anon-upload__field">
+				<label for="occasion">When <span class="anon-upload__required" aria-hidden="true">*</span></label>
+				<select id="occasion" name="occasion" required>
+					<option value="">Select…</option>
+					<option value="PRAYER_MEETING" selected?={ data.Occasion == "PRAYER_MEETING" }>Prayer meeting</option>
+					<option value="SUNDAY_SCHOOL" selected?={ data.Occasion == "SUNDAY_SCHOOL" }>Sunday school</option>
+					<option value="MORNING_SERVICE" selected?={ data.Occasion == "MORNING_SERVICE" }>Morning service</option>
+					<option value="EVENING_SERVICE" selected?={ data.Occasion == "EVENING_SERVICE" }>Evening service</option>
+					<option value="OTHER" selected?={ data.Occasion == "OTHER" }>Other</option>
+				</select>
+			</div>
+			<div class="anon-upload__field anon-upload__field--other" id="occasion-other-wrap" hidden?={ data.Occasion != "OTHER" }>
+				<label for="occasion_other">Describe occasion <span class="anon-upload__required" aria-hidden="true">*</span></label>
+				<input id="occasion_other" name="occasion_other" value={ data.OccasionOther } placeholder="e.g. Youth fellowship"/>
+			</div>
+			<div class="anon-upload__field">
+				<label for="uploader_name">Your name <span class="anon-upload__optional">(optional)</span></label>
+				<input id="uploader_name" name="uploader_name" value={ data.UploaderName } autocomplete="name"/>
+			</div>
+			<div class="anon-upload__field">
+				<label for="file">File <span class="anon-upload__required" aria-hidden="true">*</span></label>
+				<input
+					id="file"
+					name="file"
+					type="file"
+					required
+					accept=".doc,.docx,.pdf,.ppt,.pptx,.md,application/pdf,application/msword"
+				/>
+			</div>
+			<button type="submit" class="anon-upload__submit">Upload</button>
+		</form>
+		<script>
+			(function () {
+				var sel = document.getElementById("occasion");
+				var wrap = document.getElementById("occasion-other-wrap");
+				var other = document.getElementById("occasion_other");
+				if (!sel || !wrap || !other) return;
+				function sync() {
+					var isOther = sel.value === "OTHER";
+					wrap.hidden = !isOther;
+					other.required = isOther;
+				}
+				sel.addEventListener("change", sync);
+				sync();
+			})();
+		</script>
+	</section>
+}

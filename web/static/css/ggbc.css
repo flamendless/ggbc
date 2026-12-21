@@ -1,3 +1,75 @@
 /* GGBC custom styles - Phase 1 minimal overrides */
 nav ul { margin-bottom: 1rem; }
 .error { color: var(--pico-del-color); }
+
+/* Anonymous upload portal */
+.anon-upload {
+  max-width: 32rem;
+  margin: 2rem auto 3rem;
+  padding: 0 0.5rem;
+}
+
+.anon-upload__header h1 {
+  margin-bottom: 0.35rem;
+  font-size: 1.5rem;
+}
+
+.anon-upload__header p {
+  color: var(--pico-muted-color);
+  margin-bottom: 1.25rem;
+}
+
+.anon-upload__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.anon-upload__field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.anon-upload__field input,
+.anon-upload__field select {
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.anon-upload__required {
+  color: #c0392b;
+}
+
+.anon-upload__optional {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--pico-muted-color);
+}
+
+.anon-upload__submit {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.anon-upload__alert {
+  padding: 0.75rem 1rem;
+  border-radius: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.anon-upload__alert--error {
+  background: #fdecea;
+  color: #611a15;
+  border: 1px solid #f5c2c0;
+}
+
+.anon-upload__alert--success {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border: 1px solid #a5d6a7;
+}

@@ -66,8 +66,10 @@ type Config struct {
 	UploadMaxBytes  int64
 	RateLimitLogin  int
 	RateLimitWindow time.Duration
-	DefaultTimezone string
-	StaticDir       string
+	DefaultTimezone      string
+	StaticDir            string
+	AnonUploadPassword   string
+	AnonUploadSessionTTL time.Duration
 }
 
 func (c Config) DB() DBConfig {
@@ -121,6 +123,8 @@ func Load() (Config, error) {
 			Backend:   getenv("STORAGE_BACKEND", "local"),
 			LocalPath: getenv("STORAGE_LOCAL_PATH", "./data/uploads"),
 		},
+		AnonUploadPassword:   getenv("ANON_UPLOAD_PASSWORD", "changeme"),
+		AnonUploadSessionTTL: getenvDuration("ANON_UPLOAD_SESSION_TTL", 24*time.Hour),
 	}
 	cfg.Addr = cfg.Domain + ":" + cfg.Port
 	if cfg.Domain == "localhost" || cfg.Domain == "127.0.0.1" {

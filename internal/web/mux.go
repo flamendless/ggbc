@@ -53,5 +53,8 @@ func Register(mux *http.ServeMux, deps webhandler.Deps) []string {
 	reg(http.MethodGet, constants.RouteAdminAudit, pages.AdminAudit)
 	reg(http.MethodGet, constants.RouteAdminDownloads, pages.AdminDownloads)
 
+	reg(http.MethodGet, constants.RouteAnonUpload, pages.AnonUpload)
+	reg(http.MethodPost, constants.RouteAnonUpload, pages.AnonUpload)
+
 	return routes
 }

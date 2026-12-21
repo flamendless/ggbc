@@ -38,6 +38,18 @@ func TestValidateProfileImage(t *testing.T) {
 	})
 }
 
+func TestValidateAnonDocument(t *testing.T) {
+	if err := ValidateAnonDocument(enums.MIME_TYPE_PDF, 1024, "application/pdf"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ValidateAnonDocument(enums.MIME_TYPE_JPEG, 1024, ""); err == nil {
+		t.Fatal("expected jpeg rejected")
+	}
+	if err := ValidateAnonDocument(enums.MIME_TYPE_PDF, AnonUploadMaxBytes+1, ""); err == nil {
+		t.Fatal("expected oversize error")
+	}
+}
+
 func TestValidateProfileImageMagic(t *testing.T) {
 	jpeg := []byte{0xFF, 0xD8, 0xFF, 0xE0}
 	png := []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}

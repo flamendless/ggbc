@@ -13,6 +13,7 @@ const (
 	MIME_TYPE_PDF
 	MIME_TYPE_PPT
 	MIME_TYPE_PPTX
+	MIME_TYPE_MD
 	MIME_TYPE_JPEG
 	MIME_TYPE_PNG
 )
@@ -23,6 +24,7 @@ var AllMimeTypes = []MimeType{
 	MIME_TYPE_PDF,
 	MIME_TYPE_PPT,
 	MIME_TYPE_PPTX,
+	MIME_TYPE_MD,
 	MIME_TYPE_JPEG,
 	MIME_TYPE_PNG,
 }
@@ -39,6 +41,8 @@ func ParseMimeTypeToEnum(e string) MimeType {
 		return MIME_TYPE_PPT
 	case MIME_TYPE_PPTX.String():
 		return MIME_TYPE_PPTX
+	case MIME_TYPE_MD.String():
+		return MIME_TYPE_MD
 	case MIME_TYPE_JPEG.String():
 		return MIME_TYPE_JPEG
 	case MIME_TYPE_PNG.String():
@@ -54,6 +58,15 @@ func (m MimeType) IsProfileImage() bool {
 	return m == MIME_TYPE_JPEG || m == MIME_TYPE_PNG
 }
 
+func (m MimeType) IsAnonDocument() bool {
+	switch m {
+	case MIME_TYPE_DOC, MIME_TYPE_DOCX, MIME_TYPE_PDF, MIME_TYPE_PPT, MIME_TYPE_PPTX, MIME_TYPE_MD:
+		return true
+	default:
+		return false
+	}
+}
+
 func (m MimeType) ContentType() string {
 	switch m {
 	case MIME_TYPE_DOC:
@@ -66,6 +79,8 @@ func (m MimeType) ContentType() string {
 		return "application/vnd.ms-powerpoint"
 	case MIME_TYPE_PPTX:
 		return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+	case MIME_TYPE_MD:
+		return "text/markdown"
 	case MIME_TYPE_JPEG:
 		return "image/jpeg"
 	case MIME_TYPE_PNG:
@@ -100,6 +115,8 @@ func MimeTypeFromExtension(ext string) MimeType {
 		return MIME_TYPE_PPT
 	case "pptx":
 		return MIME_TYPE_PPTX
+	case "md", "markdown":
+		return MIME_TYPE_MD
 	case "jpg", "jpeg":
 		return MIME_TYPE_JPEG
 	case "png":

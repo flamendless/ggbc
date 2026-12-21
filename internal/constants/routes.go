@@ -18,4 +18,5 @@ const (
 	RouteAdminAudit   = "/admin/audit-logs"
 	RouteAdminDownloads = "/admin/downloads"
 	RouteStatic       = "/static/"
+	RouteAnonUpload   = "/anon/upload"
 )

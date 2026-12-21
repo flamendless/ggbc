@@ -98,7 +98,19 @@ func (s *LessonService) Search(ctx context.Context, q string, limit, offset int3
 	return out, rows.Err()
 }
 
+type uploadValidateFn func(mime enums.MimeType, size int64, contentType string) error
+
 func (s *LessonService) Create(ctx context.Context, in LessonInput, file io.Reader, filename string, size int64, ip string) (db.TblLesson, error) {
+	return s.create(ctx, in, file, filename, size, "", ip, func(mime enums.MimeType, size int64, _ string) error {
+		return ValidateUpload(mime, size, s.cfg.UploadMaxBytes)
+	})
+}
+
+func (s *LessonService) CreateAnonymousUpload(ctx context.Context, in LessonInput, file io.Reader, filename string, size int64, contentType, ip string) (db.TblLesson, error) {
+	return s.create(ctx, in, file, filename, size, contentType, ip, ValidateAnonDocument)
+}
+
+func (s *LessonService) create(ctx context.Context, in LessonInput, file io.Reader, filename string, size int64, contentType, ip string, validate uploadValidateFn) (db.TblLesson, error) {
 	if in.SourceType == enums.LESSON_SOURCE_TYPE_GDRIVE_LINK && strings.TrimSpace(in.GDriveURL) == "" {
 		return db.TblLesson{}, fmt.Errorf("%w: gdrive url required", errs.ErrInvalidInput)
 	}
@@ -116,7 +128,7 @@ func (s *LessonService) Create(ctx context.Context, in LessonInput, file io.Read
 	origName := ""
 	if in.SourceType == enums.LESSON_SOURCE_TYPE_UPLOAD && file != nil {
 		mt := enums.MimeTypeFromExtension(filename)
-		if err := ValidateUpload(mt, size, s.cfg.UploadMaxBytes); err != nil {
+		if err := validate(mt, size, contentType); err != nil {
 			return db.TblLesson{}, err
 		}
 		stored, err := s.storage.Save(ctx, id, filename, file, size)

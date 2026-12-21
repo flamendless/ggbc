@@ -16,6 +16,32 @@ import (
 
 const ProfileImageMaxBytes = 5 * 1024 * 1024
 
+const AnonUploadMaxBytes = 10 * 1024 * 1024
+
+func ValidateAnonDocument(mime enums.MimeType, size int64, contentType string) error {
+	if !mime.IsAnonDocument() {
+		return fmt.Errorf("%w: allowed types are Word, PDF, PowerPoint, or Markdown", errs.ErrInvalidInput)
+	}
+	if size <= 0 {
+		return fmt.Errorf("%w: file is empty", errs.ErrInvalidInput)
+	}
+	if size > AnonUploadMaxBytes {
+		return fmt.Errorf("%w: file must be 10 MB or smaller", errs.ErrInvalidInput)
+	}
+	if contentType != "" {
+		ct := enums.MimeTypeFromContentType(contentType)
+		if mime == enums.MIME_TYPE_MD {
+			lower := strings.ToLower(strings.TrimSpace(contentType))
+			if ct != mime && !strings.HasPrefix(lower, "text/") {
+				return fmt.Errorf("%w: content type does not match file", errs.ErrInvalidInput)
+			}
+		} else if !ct.IsAnonDocument() || ct != mime {
+			return fmt.Errorf("%w: content type does not match file", errs.ErrInvalidInput)
+		}
+	}
+	return nil
+}
+
 const GalleryImageMaxBytes = ProfileImageMaxBytes
 
 func ValidateGalleryImage(mime enums.MimeType, contentType string, size int64) error {
