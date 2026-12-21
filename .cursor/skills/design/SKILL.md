@@ -29,7 +29,8 @@ Unified design skill: brand, tokens, UI, logo, CIP, slides, banners, social phot
 |------|-----------|---------|
 | Brand identity, voice, assets | `brand` | External skill |
 | Tokens, specs, CSS vars | `design-system` | External skill |
-| shadcn/ui, Tailwind, code | `ui-styling` | External skill |
+| shadcn/ui, Tailwind, React code | `ui-styling` | External skill |
+| HTML/CSS art direction, GGBC pages | `frontend-design` | External skill |
 | Logo creation, AI generation | Logo (built-in) | `references/logo-design.md` |
 | CIP mockups, deliverables | CIP (built-in) | `references/cip-design.md` |
 | Presentations, pitch decks | Slides (built-in) | `references/slides.md` |
