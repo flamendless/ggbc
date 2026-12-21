@@ -18,6 +18,7 @@ const (
 	AUDIT_MODULE_MINISTRY
 	AUDIT_MODULE_SHOWCASE
 	AUDIT_MODULE_ANON_UPLOAD
+	AUDIT_MODULE_CALENDAR_EVENT
 )
 
 var AllAuditModules = []AuditModule{
@@ -31,6 +32,7 @@ var AllAuditModules = []AuditModule{
 	AUDIT_MODULE_MINISTRY,
 	AUDIT_MODULE_SHOWCASE,
 	AUDIT_MODULE_ANON_UPLOAD,
+	AUDIT_MODULE_CALENDAR_EVENT,
 }
 
 func ParseAuditModuleToEnum(e string) AuditModule {
@@ -55,6 +57,8 @@ func ParseAuditModuleToEnum(e string) AuditModule {
 		return AUDIT_MODULE_SHOWCASE
 	case AUDIT_MODULE_ANON_UPLOAD.String():
 		return AUDIT_MODULE_ANON_UPLOAD
+	case AUDIT_MODULE_CALENDAR_EVENT.String():
+		return AUDIT_MODULE_CALENDAR_EVENT
 	default:
 		return AUDIT_MODULE_UNDEFINED
 	}

@@ -69,6 +69,7 @@ func New(cfg config.Config) (*App, error) {
 	schedules := service.NewScheduleService(dbRO, dbRW, audit)
 	ministries := service.NewMinistryService(cfg, dbRO, dbRW, audit)
 	showcase := service.NewShowcaseService(cfg, dbRO, dbRW, audit)
+	calendarEvents := service.NewCalendarEventService(cfg, dbRO, dbRW, audit)
 	auditSvc := service.NewAuditService(dbRO)
 	media := service.NewMediaService(dbRO)
 
@@ -77,6 +78,7 @@ func New(cfg config.Config) (*App, error) {
 		deps: webhandler.Deps{
 			Logger: logger, Cfg: cfg, Auth: authSvc, Lessons: lessons, Content: content,
 			SiteSettings: siteSettings, Schedules: schedules, Ministries: ministries, Showcase: showcase,
+			CalendarEvents: calendarEvents,
 			Audit: auditSvc, Media: media, AnonUpload: anonUpload, Perms: perms, Tokens: tokens,
 		},
 	}, nil

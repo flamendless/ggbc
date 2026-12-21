@@ -18,6 +18,7 @@ func Register(mux *http.ServeMux, deps webhandler.Deps) []string {
 
 	reg(http.MethodGet, "/{$}", pages.Home)
 	reg(http.MethodGet, constants.RouteLessons, pages.LessonsPublic)
+	reg(http.MethodGet, constants.RouteCalendar, pages.CalendarPublic)
 	reg(http.MethodGet, "/downloads/{id}", pages.Download)
 
 	reg(http.MethodGet, constants.RouteAdminLogin, pages.AdminLogin)
@@ -36,6 +37,12 @@ func Register(mux *http.ServeMux, deps webhandler.Deps) []string {
 	reg(http.MethodGet, constants.RouteAdminSchedules+"/{id}/edit", pages.AdminScheduleEdit)
 	reg(http.MethodPost, constants.RouteAdminSchedules+"/{id}/edit", pages.AdminScheduleUpdate)
 	reg(http.MethodPost, constants.RouteAdminSchedules+"/{id}/delete", pages.AdminScheduleDelete)
+	reg(http.MethodGet, constants.RouteAdminCalendarEvents, pages.AdminCalendarEvents)
+	reg(http.MethodGet, constants.RouteAdminCalendarEvents+"/new", pages.AdminCalendarEventNew)
+	reg(http.MethodPost, constants.RouteAdminCalendarEvents+"/new", pages.AdminCalendarEventCreate)
+	reg(http.MethodGet, constants.RouteAdminCalendarEvents+"/{id}/edit", pages.AdminCalendarEventEdit)
+	reg(http.MethodPost, constants.RouteAdminCalendarEvents+"/{id}/edit", pages.AdminCalendarEventUpdate)
+	reg(http.MethodPost, constants.RouteAdminCalendarEvents+"/{id}/delete", pages.AdminCalendarEventDelete)
 	reg(http.MethodGet, constants.RouteAdminMinistries, pages.AdminMinistries)
 	reg(http.MethodGet, constants.RouteAdminMinistries+"/new", pages.AdminMinistryNew)
 	reg(http.MethodPost, constants.RouteAdminMinistries+"/new", pages.AdminMinistryCreate)
