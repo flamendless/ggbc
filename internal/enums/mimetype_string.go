@@ -14,13 +14,14 @@ func _() {
 	_ = x[MIME_TYPE_PDF-3]
 	_ = x[MIME_TYPE_PPT-4]
 	_ = x[MIME_TYPE_PPTX-5]
-	_ = x[MIME_TYPE_JPEG-6]
-	_ = x[MIME_TYPE_PNG-7]
+	_ = x[MIME_TYPE_MD-6]
+	_ = x[MIME_TYPE_JPEG-7]
+	_ = x[MIME_TYPE_PNG-8]
 }
 
-const _MimeType_name = "UNDEFINEDDOCDOCXPDFPPTPPTXJPEGPNG"
+const _MimeType_name = "UNDEFINEDDOCDOCXPDFPPTPPTXMDJPEGPNG"
 
-var _MimeType_index = [...]uint8{0, 9, 12, 16, 19, 22, 26, 30, 33}
+var _MimeType_index = [...]uint8{0, 9, 12, 16, 19, 22, 26, 28, 32, 35}
 
 func (i MimeType) String() string {
 	idx := int(i) - 0

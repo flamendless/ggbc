@@ -20,6 +20,7 @@ type Deps struct {
 	Showcase     *service.ShowcaseService
 	Audit        *service.AuditService
 	Media        *service.MediaService
+	AnonUpload   *service.AnonUploadService
 	Perms        port.PermissionChecker
 	Tokens       port.TokenIssuer
 }

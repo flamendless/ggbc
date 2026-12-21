@@ -63,6 +63,7 @@ func New(cfg config.Config) (*App, error) {
 	perms := service.NewPermissionService(dbRO)
 	authSvc := service.NewAuthService(cfg, dbRO, dbRW, hasher, tokens, audit, clk)
 	lessons := service.NewLessonService(cfg, dbRO, dbRW, store, audit)
+	anonUpload := service.NewAnonUploadService(lessons, dbRW, audit)
 	content := service.NewContentService(dbRO, dbRW, audit)
 	siteSettings := service.NewSiteSettingsService(cfg, dbRO, dbRW, audit)
 	schedules := service.NewScheduleService(dbRO, dbRW, audit)
@@ -76,7 +77,7 @@ func New(cfg config.Config) (*App, error) {
 		deps: webhandler.Deps{
 			Logger: logger, Cfg: cfg, Auth: authSvc, Lessons: lessons, Content: content,
 			SiteSettings: siteSettings, Schedules: schedules, Ministries: ministries, Showcase: showcase,
-			Audit: auditSvc, Media: media, Perms: perms, Tokens: tokens,
+			Audit: auditSvc, Media: media, AnonUpload: anonUpload, Perms: perms, Tokens: tokens,
 		},
 	}, nil
 }

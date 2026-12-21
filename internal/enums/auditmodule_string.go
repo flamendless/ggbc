@@ -18,11 +18,12 @@ func _() {
 	_ = x[AUDIT_MODULE_SCHEDULE-7]
 	_ = x[AUDIT_MODULE_MINISTRY-8]
 	_ = x[AUDIT_MODULE_SHOWCASE-9]
+	_ = x[AUDIT_MODULE_ANON_UPLOAD-10]
 }
 
-const _AuditModule_name = "UNDEFINEDAUTHUSERLESSONCONTENTMEDIASITE_SETTINGSSCHEDULEMINISTRYSHOWCASE"
+const _AuditModule_name = "UNDEFINEDAUTHUSERLESSONCONTENTMEDIASITE_SETTINGSSCHEDULEMINISTRYSHOWCASEANON_UPLOAD"
 
-var _AuditModule_index = [...]uint8{0, 9, 13, 17, 23, 30, 35, 48, 56, 64, 72}
+var _AuditModule_index = [...]uint8{0, 9, 13, 17, 23, 30, 35, 48, 56, 64, 72, 83}
 
 func (i AuditModule) String() string {
 	idx := int(i) - 0

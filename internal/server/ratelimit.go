@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -52,6 +53,9 @@ func isLoginAttempt(r *http.Request) bool {
 	switch r.URL.Path {
 	case constants.RouteAdminLogin, ggbcv1connect.AuthServiceLoginProcedure:
 		return true
+	case constants.RouteAnonUpload:
+		ct := r.Header.Get("Content-Type")
+		return !strings.HasPrefix(ct, "multipart/")
 	default:
 		return false
 	}
@@ -66,7 +70,11 @@ func (rl *RateLimiter) LoginMiddleware() func(http.Handler) http.Handler {
 				return
 			}
 			if !rl.get(utils.ClientIP(r)).Allow() {
-				flash.SetError(w, "Too many login attempts. Please wait and try again.")
+				flash.SetError(w, "Too many attempts. Please wait and try again.")
+				if r.URL.Path == constants.RouteAnonUpload {
+					http.Redirect(w, r, constants.RouteAnonUpload, http.StatusSeeOther)
+					return
+				}
 				http.Redirect(w, r, constants.RouteAdminLogin, http.StatusSeeOther)
 				return
 			}
