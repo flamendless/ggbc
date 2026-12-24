@@ -19,7 +19,9 @@ func Register(mux *http.ServeMux, deps webhandler.Deps) []string {
 	reg(http.MethodGet, "/{$}", pages.Home)
 	reg(http.MethodGet, constants.RouteLessons, pages.LessonsPublic)
 	reg(http.MethodGet, constants.RouteCalendar, pages.CalendarPublic)
+	reg(http.MethodGet, "/lessons/{id}", pages.LessonDetail)
 	reg(http.MethodGet, "/downloads/{id}", pages.Download)
+	reg(http.MethodGet, "/downloads/{id}/file", pages.LessonFile)
 
 	reg(http.MethodGet, constants.RouteAdminLogin, pages.AdminLogin)
 	reg(http.MethodPost, constants.RouteAdminLogin, pages.AdminLoginPost)

@@ -1,0 +1,159 @@
+package templates
+
+type PublicNavActive string
+
+const (
+	PublicNavNone     PublicNavActive = ""
+	PublicNavHome     PublicNavActive = "home"
+	PublicNavLessons  PublicNavActive = "lessons"
+	PublicNavCalendar PublicNavActive = "calendar"
+)
+
+type PublicFooterData struct {
+	ChurchName    string
+	Address       string
+	ScheduleLine  string
+	MinistryNames []string
+	ShowAdminLink bool
+}
+
+templ PublicScheduleBar(scheduleLine string) {
+	if scheduleLine != "" {
+		<div class="schedule-bar" aria-label="Service times">
+			<div class="container schedule-bar__inner">
+				<p class="schedule-bar__text">{ scheduleLine }</p>
+			</div>
+		</div>
+	}
+}
+
+templ PublicNav(churchName string, active PublicNavActive, showMinistries bool) {
+	<header class="site-header" id="top">
+		<nav class="nav container" aria-label="Main navigation">
+			<a href={ publicNavBrandHref(active) } class="nav__brand">
+				<img src="/static/images/logo.png" alt="" class="nav__logo" width="40" height="40"/>
+				<span class="nav__name">{ churchName }</span>
+			</a>
+			<button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
+				<i data-lucide="menu" class="nav__toggle-icon nav__toggle-icon--open"></i>
+				<i data-lucide="x" class="nav__toggle-icon nav__toggle-icon--close"></i>
+			</button>
+			<ul class="nav__menu" id="nav-menu">
+				<li><a href={ publicNavAboutHref(active) } class={ publicNavLinkClass(active, "") }>About</a></li>
+				if showMinistries {
+					<li><a href={ publicNavMinistriesHref(active) } class="nav__link">Ministries</a></li>
+				}
+				<li><a href={ publicNavGalleryHref(active) } class="nav__link">Gallery</a></li>
+				<li><a href={ publicNavPastorHref(active) } class="nav__link">Our Pastor</a></li>
+				<li><a href={ publicNavConnectHref(active) } class="nav__link">Connect</a></li>
+				<li><a href="/calendar" class={ publicNavLinkClass(active, "calendar") }>Calendar</a></li>
+				<li><a href="/lessons" class={ publicNavCtaClass(active) }>Lessons</a></li>
+			</ul>
+		</nav>
+	</header>
+}
+
+func publicNavBrandHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#top")
+	}
+	return templ.SafeURL("/")
+}
+
+func publicNavAboutHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#about")
+	}
+	return templ.SafeURL("/#about")
+}
+
+func publicNavMinistriesHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#ministries")
+	}
+	return templ.SafeURL("/#ministries")
+}
+
+func publicNavGalleryHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#gallery")
+	}
+	return templ.SafeURL("/#gallery")
+}
+
+func publicNavPastorHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#pastor")
+	}
+	return templ.SafeURL("/#pastor")
+}
+
+func publicNavConnectHref(active PublicNavActive) templ.SafeURL {
+	if active == PublicNavHome {
+		return templ.SafeURL("#connect")
+	}
+	return templ.SafeURL("/#connect")
+}
+
+func publicNavLinkClass(active PublicNavActive, page string) string {
+	c := "nav__link"
+	if page == "calendar" && active == PublicNavCalendar {
+		c += " nav__link--active"
+	}
+	return c
+}
+
+func publicNavCtaClass(active PublicNavActive) string {
+	c := "nav__link nav__link--cta"
+	if active == PublicNavLessons {
+		c += " nav__link--active"
+	}
+	return c
+}
+
+templ PublicFooter(data PublicFooterData) {
+	<footer class="site-footer">
+		<div class="container footer__grid">
+			<div class="footer__brand">
+				<img src="/static/images/logo.png" alt="" class="footer__logo" width="112" height="112"/>
+				<p class="footer__name">{ data.ChurchName }</p>
+			</div>
+			<nav class="footer__col" aria-label="Quick links">
+				<h4 class="footer__heading">Quick Links</h4>
+				<ul class="footer__links">
+					if data.ShowAdminLink {
+						<li><a href="/admin/login">Admin</a></li>
+					}
+					<li><a href="/">Home</a></li>
+					<li><a href="/#about">About</a></li>
+					<li><a href="/#connect">Connect</a></li>
+					<li><a href="/calendar">Calendar</a></li>
+					<li><a href="/lessons">Lessons</a></li>
+				</ul>
+			</nav>
+			if len(data.MinistryNames) > 0 {
+				<nav class="footer__col" aria-label="Ministries">
+					<h4 class="footer__heading">Ministries</h4>
+					<ul class="footer__links">
+						for _, name := range data.MinistryNames {
+							<li><a href="/#ministries">{ name }</a></li>
+						}
+					</ul>
+				</nav>
+			}
+			<div class="footer__col">
+				<h4 class="footer__heading">Location</h4>
+				if data.Address != "" {
+					<address class="footer__address">{ data.Address }</address>
+				}
+				if data.ScheduleLine != "" {
+					<h4 class="footer__heading footer__heading--spaced">Service Times</h4>
+					<p class="footer__schedule">{ data.ScheduleLine }</p>
+				}
+			</div>
+		</div>
+		<div class="container footer__bottom">
+			<p class="footer__copy">&copy; { data.ChurchName }. All rights reserved.</p>
+		</div>
+	</footer>
+}

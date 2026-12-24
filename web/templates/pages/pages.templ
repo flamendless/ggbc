@@ -13,36 +13,40 @@ type LessonItem struct {
 }
 
 templ AdminLogin(toastMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLoginLayout("Admin Login", toastMsg, adminLoginBody(csrfName, csrfToken))
+	@templates.AdminLoginLayout("Admin Login", toastMsg, adminLoginBody(toastMsg, csrfName, csrfToken))
 }
 
-templ adminLoginBody(csrfName string, csrfToken string) {
-	<div class="login-page">
-		<div class="login-card">
-			<div class="login-card__header">
-				<img class="login-card__logo" src="/static/images/logo.png" alt="GGBC"/>
-				<h1 class="login-card__title">Admin Sign In</h1>
-				<p class="login-card__subtitle">Gospel of Grace Baptist Church</p>
-			</div>
-			<div class="login-card__body">
-				<form method="post" action="/admin/login">
-					@templates.CSRFField(csrfName, csrfToken)
-					<div class="form-field" style="margin-bottom: 1rem;">
-						<label for="email">Email</label>
-						<input type="email" id="email" name="email" autocomplete="email" required/>
-					</div>
-					<div class="form-field" style="margin-bottom: 1.5rem;">
-						<label for="password">Password</label>
+templ adminLoginBody(toastMsg string, csrfName string, csrfToken string) {
+	<div class="admin-login-shell">
+		<main class="admin-login-card" aria-labelledby="admin-login-title">
+			<header class="admin-login-card__brand">
+				<img class="admin-login-card__logo" src="/static/images/logo.png" alt=""/>
+				<h1 id="admin-login-title" class="admin-login-card__title">Sign in to GGBC Admin</h1>
+				<p class="admin-login-card__subtitle">Use your church staff email and password.</p>
+			</header>
+			if toastMsg != "" {
+				<div class="admin-login-alert" role="alert">{ toastMsg }</div>
+			}
+			<form method="post" action="/admin/login" class="admin-login-form">
+				@templates.CSRFField(csrfName, csrfToken)
+				<div class="admin-login-form__field">
+					<label for="email">Email</label>
+					<input type="email" id="email" name="email" autocomplete="email" required/>
+				</div>
+				<div class="admin-login-form__field">
+					<label for="password">Password</label>
+					<div class="admin-login-form__password">
 						<input type="password" id="password" name="password" autocomplete="current-password" required/>
+						<button type="button" class="admin-login-form__toggle" id="admin-password-toggle" aria-label="Show password">Show</button>
 					</div>
-					<button type="submit" class="btn btn--primary">Sign in</button>
-				</form>
-				<p class="login-card__help">Forgot your password? Contact a church administrator — self-service email reset is not enabled yet.</p>
-			</div>
-		</div>
-		<p class="login-page__back">
-			<a href="/">← Back to website</a>
-		</p>
+				</div>
+				<button type="submit" class="admin-login-form__submit">Sign in</button>
+			</form>
+			<p class="admin-login-card__help">Forgot your password? Contact a church administrator.</p>
+			<p class="admin-login-card__back">
+				<a href="/">← Back to website</a>
+			</p>
+		</main>
 	</div>
 }
 

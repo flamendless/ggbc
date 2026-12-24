@@ -96,6 +96,9 @@ func (p *Pages) LessonsPublic(w http.ResponseWriter, r *http.Request) {
 		churchName = "Gospel of Grace Baptist Church"
 	}
 
+	allPublished, _ := p.deps.Lessons.List(ctx, enums.LESSON_STATUS_PUBLISHED, 10000, 0)
+	ot, nt := buildBibleBookShelves(allPublished)
+
 	data := pages.LessonsData{
 		ChurchName:   churchName,
 		ScheduleLine: scheduleBarLine(scheduleBar),
@@ -105,6 +108,10 @@ func (p *Pages) LessonsPublic(w http.ResponseWriter, r *http.Request) {
 		Books:        buildBibleBookOptions(),
 		Items:        buildLessonViews(lessons, p.deps.Cfg.DefaultTimezone),
 		TotalCount:   len(lessons),
+		TotalLessons: len(allPublished),
+		TotalBooks:   countBooksWithLessons(allPublished),
+		OldTestament: ot,
+		NewTestament: nt,
 	}
 	_ = pages.Lessons(data).Render(ctx, w)
 }
@@ -338,30 +345,4 @@ func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) 
 	}
 	flash.SetSuccess(w, "Settings saved successfully.")
 	http.Redirect(w, r, constants.RouteAdminSettings, http.StatusSeeOther)
-}
-
-func (p *Pages) Download(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	lesson, err := p.deps.Lessons.Get(r.Context(), id)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	if enums.ParseLessonStatusToEnum(lesson.Status) != enums.LESSON_STATUS_PUBLISHED {
-		http.NotFound(w, r)
-		return
-	}
-	if lesson.SourceType == enums.LESSON_SOURCE_TYPE_GDRIVE_LINK.String() && lesson.GdriveUrl != "" {
-		http.Redirect(w, r, lesson.GdriveUrl, http.StatusFound)
-		return
-	}
-	rc, name, err := p.deps.Lessons.OpenFile(r.Context(), lesson)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer rc.Close()
-	_ = p.deps.Lessons.LogDownload(r.Context(), id, p.clientIP(r), r.UserAgent())
-	w.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")
-	_, _ = io.Copy(w, rc)
 }

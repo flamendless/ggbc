@@ -1,10 +1,11 @@
 /* GGBC Landing - Editorial / minimal */
 
 :root {
-  --ggbc-blue: #0038a8;
-  --ggbc-blue-dark: #002878;
-  --ggbc-blue-light: #1a52c4;
-  --ggbc-gold: #d4af37;
+  --ggbc-blue: #09245b;
+  --ggbc-blue-dark: #061a42;
+  --ggbc-blue-light: #0f3278;
+  --ggbc-gold: #c9a23f;
+  --ggbc-olive: #5c6b3a;
   --ggbc-gold-light: #e8c84a;
   --ggbc-white: #ffffff;
   --ggbc-cream: #faf8f4;
@@ -1450,11 +1451,13 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
-/* ── Animations ── */
-.animate-fade-up {
-  opacity: 0;
-  transform: translateY(20px);
-  animation: fadeUp 0.6s ease forwards;
+/* ── Animations (never hide content; scroll observer may add is-visible for future hooks) ── */
+.animate-fade-up,
+.animate-on-scroll {
+  opacity: 1;
+  transform: none;
+  animation: none;
+  transition: none;
 }
 
 .animate-delay-0 { animation-delay: 0s; }
@@ -1462,35 +1465,8 @@ a { color: inherit; text-decoration: none; }
 .animate-delay-2 { animation-delay: 0.24s; }
 .animate-delay-3 { animation-delay: 0.36s; }
 
-@keyframes fadeUp {
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-on-scroll {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-
-.animate-on-scroll.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.animate-on-scroll.animate-delay-1 { transition-delay: 0.08s; }
-.animate-on-scroll.animate-delay-2 { transition-delay: 0.16s; }
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-
-  .animate-fade-up,
-  .animate-on-scroll {
-    opacity: 1;
-    transform: none;
-    animation: none;
-    transition: none;
-  }
-
   .ministry-item__media:hover .ministry-item__image { transform: none; }
 }
 

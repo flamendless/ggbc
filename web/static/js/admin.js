@@ -172,11 +172,24 @@
     });
   }
 
+  function initAdminLoginPasswordToggle() {
+    var toggle = document.getElementById("admin-password-toggle");
+    var input = document.getElementById("password");
+    if (!toggle || !input) return;
+    toggle.addEventListener("click", function () {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      toggle.textContent = show ? "Hide" : "Show";
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initToasts();
     initSidebar();
     initProfileImageUpload();
     initSettingsTabs();
+    initAdminLoginPasswordToggle();
     if (typeof lucide !== "undefined") {
       lucide.createIcons();
     }

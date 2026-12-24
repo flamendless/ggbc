@@ -71,10 +71,13 @@ templ Home(data HomeData) {
 }
 
 templ homeBody(data HomeData) {
-	@scheduleBar(data)
-	@navbar(data.ChurchName, len(data.Ministries) > 0)
+	@templates.PublicScheduleBar(data.ScheduleLine)
+	@templates.PublicNav(data.ChurchName, templates.PublicNavHome, len(data.Ministries) > 0)
 	@heroSection(data)
-	@lessonOverviewSection(data.LessonOverview)
+	@serviceTimesStrip(data.ScheduleBar)
+	if data.LessonOverview.TotalLessons > 0 {
+		@lessonOverviewSection(data.LessonOverview)
+	}
 	@aboutSection(data)
 	if len(data.Ministries) > 0 {
 		@ministriesSection(data.Ministries)
@@ -82,86 +85,135 @@ templ homeBody(data HomeData) {
 	@gallerySection(data.Showcase)
 	@pastorSection(data.Settings)
 	@getConnectedSection(data)
-	@footer(data)
+	@templates.PublicFooter(homeFooterData(data))
 }
 
-templ scheduleBar(data HomeData) {
-	if data.ScheduleLine != "" {
-		<div class="schedule-bar" aria-label="Service times">
-			<div class="container schedule-bar__inner">
-				<p class="schedule-bar__text">{ data.ScheduleLine }</p>
-			</div>
-		</div>
+func homeFooterData(data HomeData) templates.PublicFooterData {
+	names := make([]string, 0, len(data.Ministries))
+	for _, m := range data.Ministries {
+		names = append(names, m.Name)
+	}
+	return templates.PublicFooterData{
+		ChurchName:    data.ChurchName,
+		Address:       data.Settings.ChurchAddress,
+		ScheduleLine:  data.ScheduleLine,
+		MinistryNames: names,
+		ShowAdminLink: true,
 	}
 }
 
-templ navbar(churchName string, showMinistries bool) {
-	<header class="site-header" id="top">
-		<nav class="nav container" aria-label="Main navigation">
-			<a href="#top" class="nav__brand">
-				<img src="/static/images/logo.png" alt="" class="nav__logo" width="40" height="40"/>
-				<span class="nav__name">{ churchName }</span>
-			</a>
-			<button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
-				<i data-lucide="menu" class="nav__toggle-icon nav__toggle-icon--open"></i>
-				<i data-lucide="x" class="nav__toggle-icon nav__toggle-icon--close"></i>
-			</button>
-			<ul class="nav__menu" id="nav-menu">
-				<li><a href="#about" class="nav__link">About</a></li>
-				if showMinistries {
-					<li><a href="#ministries" class="nav__link">Ministries</a></li>
-				}
-				<li><a href="#gallery" class="nav__link">Gallery</a></li>
-				<li><a href="#pastor" class="nav__link">Our Pastor</a></li>
-				<li><a href="#connect" class="nav__link">Connect</a></li>
-				<li><a href="/calendar" class="nav__link">Calendar</a></li>
-				<li><a href="/lessons" class="nav__link nav__link--cta">Lessons</a></li>
-			</ul>
-		</nav>
-	</header>
-}
-
 templ heroSection(data HomeData) {
-	<section class="hero hero--search" id="hero">
-		<div class="hero__media" aria-hidden="true">
-			<img
-				src={ templ.URL(data.HeroImage) }
-				alt=""
-				class="hero__image"
-				width="1920"
-				height="1080"
-			/>
-			<div class="hero__overlay"></div>
+	<section class="hero hero--story" id="hero">
+		<div class="hero__ambient" aria-hidden="true">
+			<span class="hero__ring hero__ring--1"></span>
+			<span class="hero__ring hero__ring--2"></span>
+			<span class="hero__ring hero__ring--3"></span>
 		</div>
-		<div class="container hero__content hero__content--search">
+		<div class="container hero__content hero__content--story">
 			<div class="hero__intro">
 				<p class="hero__eyebrow animate-fade-up">Gather under Christ the King, worship the Risen King</p>
 				<h1 class="hero__title animate-fade-up animate-delay-1">All are welcome at His kingdom</h1>
 				<p class="hero__lead animate-fade-up animate-delay-2">
-					By grace through faith in Jesus, we worship God, grow in His Word, and serve as ambassadors of His eternal Kingdom.
+					By grace through faith in Jesus, we worship God, grow in His Word, and serve as ambassadors of His eternal kingdom.
 				</p>
+				<div class="hero__ctas animate-fade-up animate-delay-2">
+					<a href="#connect" class="btn btn--primary">Plan your visit →</a>
+					if data.Settings.YouTubeURL != "" {
+						<a href={ templ.URL(data.Settings.YouTubeURL) } class="btn btn--ghost" target="_blank" rel="noopener noreferrer">
+							<i data-lucide="play" aria-hidden="true"></i>
+							Watch a sermon
+						</a>
+					} else {
+						<a href="/lessons" class="btn btn--ghost">
+							<i data-lucide="play" aria-hidden="true"></i>
+							Browse lessons
+						</a>
+					}
+				</div>
+				<div class="hero-search animate-fade-up animate-delay-3">
+					<form class="hero-search__form" method="get" action="/lessons" role="search">
+						<label class="visually-hidden" for="hero-lessons-q">Search lessons</label>
+						<div class="hero-search__row hero-search__row--minimal">
+							<span class="hero-search__icon" aria-hidden="true">
+								<i data-lucide="search"></i>
+							</span>
+							<input
+								id="hero-lessons-q"
+								class="hero-search__input"
+								type="search"
+								name="q"
+								placeholder="Search lessons, scriptures, topics…"
+								autocomplete="off"
+							/>
+						</div>
+					</form>
+				</div>
 			</div>
-			<div class="hero-search animate-fade-up animate-delay-3">
-				<form class="hero-search__form" method="get" action="/lessons" role="search">
-					<label class="visually-hidden" for="hero-lessons-q">Search lessons</label>
-					<div class="hero-search__row">
-						<span class="hero-search__icon" aria-hidden="true">
-							<i data-lucide="search"></i>
+			<nav class="hero-story-rail" aria-label="Page sections">
+				<ul>
+					<li><a href="#about" data-story-link>About</a></li>
+					if len(data.Ministries) > 0 {
+						<li><a href="#ministries" data-story-link>Ministries</a></li>
+					}
+					<li><a href="#gallery" data-story-link>Gallery</a></li>
+					<li><a href="#pastor" data-story-link>Pastor</a></li>
+					<li><a href="#connect" data-story-link>Connect</a></li>
+				</ul>
+			</nav>
+		</div>
+		<div class="hero-peek" aria-label="Quick links">
+			<div class="container hero-peek__inner">
+				<p class="hero-scroll-hint">
+					<span>Scroll the story</span>
+					<i data-lucide="chevron-right" aria-hidden="true"></i>
+				</p>
+				<div class="hero-peek__track" data-snap-strip>
+					<a href="#about" class="hero-peek__card">
+						<img src={ FallbackPeekAbout } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
+						<span class="hero-peek__copy">
+							<span class="hero-peek__label">Who we are</span>
+							<span class="hero-peek__hint">Our vision &amp; mission</span>
 						</span>
-						<input
-							id="hero-lessons-q"
-							class="hero-search__input"
-							type="search"
-							name="q"
-							placeholder="Search lessons, scriptures, topics…"
-							autocomplete="off"
-						/>
-						<button type="submit" class="hero-search__submit">Search</button>
-					</div>
-				</form>
+					</a>
+					if len(data.Ministries) > 0 {
+						<a href="#ministries" class="hero-peek__card">
+							<img src={ FallbackPeekMinistry } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
+							<span class="hero-peek__copy">
+								<span class="hero-peek__label">Our ministry</span>
+								<span class="hero-peek__hint">Serve with us</span>
+							</span>
+						</a>
+					}
+					<a href="/lessons" class="hero-peek__card">
+						<img src={ FallbackPeekLessons } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
+						<span class="hero-peek__copy">
+							<span class="hero-peek__label">Latest lessons</span>
+							<span class="hero-peek__hint">Search the library</span>
+						</span>
+					</a>
+				</div>
 			</div>
 		</div>
 	</section>
+}
+
+templ serviceTimesStrip(items []ScheduleBarItem) {
+	if len(items) > 0 {
+		<section class="service-times" aria-label="Service times">
+			<div class="container">
+				<div class="service-times__grid">
+					for _, item := range items {
+						if item.Times != "" {
+							<article class="service-times__card animate-on-scroll">
+								<p class="service-times__day">{ item.DayLabel }</p>
+								<p class="service-times__time">{ item.Times }</p>
+							</article>
+						}
+					}
+				</div>
+			</div>
+		</section>
+	}
 }
 
 templ lessonOverviewSection(overview LessonOverview) {
@@ -210,7 +262,7 @@ func formatStatNumber(n int) string {
 templ aboutSection(data HomeData) {
 	<section class="section section--white" id="about">
 		<div class="container">
-			@sectionIntro("the kingdom we proclaim", "Our vision, mission, and goals", "", "")
+			@sectionIntro("About us", "A gospel-centered family in General Trias", "We exist to worship Christ, teach His Word faithfully, and love our neighbors in General Trias and beyond.", "")
 			<div class="editorial-columns">
 				@aboutColumn(data.Vision.Title, data.Vision.BodyHTML, "animate-delay-0")
 				@aboutColumn(data.Mission.Title, data.Mission.BodyHTML, "animate-delay-1")
@@ -259,7 +311,7 @@ templ ministryItem(m MinistryView) {
 	<article class="ministry-item animate-on-scroll">
 		<a href="#connect" class="ministry-item__media" tabindex="-1" aria-hidden="true">
 			<img
-				src={ templ.URL(m.ImagePath) }
+				src={ templ.URL(MinistryDisplayImage(m.ImagePath)) }
 				alt={ m.ImageAlt }
 				class="ministry-item__image"
 				width="640"
@@ -299,11 +351,28 @@ templ gallerySection(showcase []ShowcaseView) {
 				</div>
 			</div>
 		} else {
-			<div class="container">
-				<p class="gallery-empty animate-on-scroll">Gallery photos coming soon.</p>
-			</div>
+			@galleryFallbackGrid()
 		}
 	</section>
+}
+
+templ galleryFallbackGrid() {
+	<div class="container gallery-fallback animate-on-scroll">
+		<div class="gallery-fallback__grid">
+			@galleryFallbackCard("Sunday Worship", "Gathering under the Word each Lord's Day", FallbackGalleryWorship)
+			@galleryFallbackCard("Community Fellowship", "Meals, prayer, and life together", FallbackGalleryFellow)
+			@galleryFallbackCard("Gospel Outreach", "Serving General Trias with Christ's love", FallbackGalleryOutreach)
+		</div>
+		<p class="gallery-fallback__note">Church photos can be added anytime from the admin showcase.</p>
+	</div>
+}
+
+templ galleryFallbackCard(title, caption, imagePath string) {
+	<article class="gallery-fallback__card">
+		<img src={ templ.URL(imagePath) } alt="" class="gallery-fallback__art" width="480" height="320" loading="eager"/>
+		<h3 class="gallery-fallback__title">{ title }</h3>
+		<p class="gallery-fallback__caption">{ caption }</p>
+	</article>
 }
 
 templ carouselSlide(alt, caption, imagePath string) {
@@ -331,11 +400,12 @@ templ pastorSection(s SiteSettingsView) {
 			<div class="split-feature animate-on-scroll">
 				<div class="split-feature__media">
 					<img
-						src={ templ.URL(s.PastorImagePath) }
+						src={ templ.URL(PastorDisplayImage(s.PastorImagePath)) }
 						alt={ "Photo of " + s.PastorName }
-						class="split-feature__image"
+						class="split-feature__image split-feature__image--portrait"
 						width="480"
 						height="600"
+						loading="eager"
 					/>
 				</div>
 				<div class="split-feature__content">
@@ -359,14 +429,32 @@ templ getConnectedSection(data HomeData) {
 			@sectionIntro("get connected", "Live as Citizens of the kingdom of heaven", "", "")
 			<div class="connect-layout animate-on-scroll">
 				<div class="connect-layout__feature">
-					<img
-						src={ templ.URL(data.HeroImage) }
-						alt="Welcome to our church community"
-						class="connect-layout__image"
-						width="800"
-						height="600"
-						loading="lazy"
-					/>
+					if IsStockPlaceholder(data.HeroImage) {
+						<div class="connect-welcome-card">
+							<img
+								src={ templ.URL(ConnectWelcomeImage(data.HeroImage)) }
+								alt="Welcome to our church community"
+								class="connect-layout__image connect-layout__image--welcome"
+								width="800"
+								height="600"
+								loading="eager"
+							/>
+							if data.Settings.YouTubeURL != "" {
+								<a href={ templ.URL(data.Settings.YouTubeURL) } class="connect-welcome-card__play" target="_blank" rel="noopener noreferrer" aria-label="Watch a sermon on YouTube">
+									<i data-lucide="play" aria-hidden="true"></i>
+								</a>
+							}
+						</div>
+					} else {
+						<img
+							src={ templ.URL(data.HeroImage) }
+							alt="Welcome to our church community"
+							class="connect-layout__image"
+							width="800"
+							height="600"
+							loading="lazy"
+						/>
+					}
 					<a href="#connect" class="text-link connect-layout__cta">Learn More</a>
 				</div>
 				<div class="connect-layout__panel">
@@ -383,9 +471,10 @@ templ getConnectedSection(data HomeData) {
 								title="Church location on Google Maps"
 							></iframe>
 						} else {
-							<div class="connect-layout__map-empty">
-								<p>Map coming soon</p>
-							</div>
+							<a href={ templ.URL(GoogleMapsLink(data.Settings.ChurchAddress)) } class="connect-map-fallback" target="_blank" rel="noopener noreferrer">
+								<img src={ FallbackConnectMap } alt="Map showing Metropolis Greens, General Trias, Cavite" class="connect-map-fallback__img" width="640" height="400" loading="lazy"/>
+								<span class="connect-map-fallback__link">Open in Google Maps</span>
+							</a>
 						}
 					</div>
 					<dl class="info-list">
@@ -419,48 +508,3 @@ templ getConnectedSection(data HomeData) {
 	</section>
 }
 
-templ footer(data HomeData) {
-	<footer class="site-footer">
-		<div class="container footer__grid">
-			<div class="footer__brand">
-				<img src="/static/images/logo.png" alt="" class="footer__logo" width="112" height="112"/>
-				<p class="footer__name">{ data.ChurchName }</p>
-			</div>
-			<nav class="footer__col" aria-label="Quick links">
-				<h4 class="footer__heading">Quick Links</h4>
-				<ul class="footer__links">
-					<li><a href="/admin/login">Admin</a></li>
-					<li><a href="#about">About</a></li>
-					<li><a href="#gallery">Gallery</a></li>
-					<li><a href="#pastor">Our Pastor</a></li>
-					<li><a href="#connect">Connect</a></li>
-					<li><a href="/calendar">Calendar</a></li>
-					<li><a href="/lessons">Lessons</a></li>
-				</ul>
-			</nav>
-			if len(data.Ministries) > 0 {
-				<nav class="footer__col" aria-label="Ministries">
-					<h4 class="footer__heading">Ministries</h4>
-					<ul class="footer__links">
-						for _, m := range data.Ministries {
-							<li><a href="#ministries">{ m.Name }</a></li>
-						}
-					</ul>
-				</nav>
-			}
-			<div class="footer__col">
-				<h4 class="footer__heading">Location</h4>
-				<address class="footer__address">
-					{ data.Settings.ChurchAddress }
-				</address>
-				if data.ScheduleLine != "" {
-					<h4 class="footer__heading footer__heading--spaced">Service Times</h4>
-					<p class="footer__schedule">{ data.ScheduleLine }</p>
-				}
-			</div>
-		</div>
-		<div class="container footer__bottom">
-			<p class="footer__copy">&copy; { data.ChurchName }. All rights reserved.</p>
-		</div>
-	</footer>
-}

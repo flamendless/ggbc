@@ -35,7 +35,12 @@ func (p *Pages) CalendarPublic(w http.ResponseWriter, r *http.Request) {
 		churchName = "Gospel of Grace Baptist Church"
 	}
 
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	agendaEnd := dayStart.AddDate(0, 6, 0)
+	agendaEvents, _ := p.deps.CalendarEvents.ListPublishedInRange(ctx, dayStart.UTC(), agendaEnd.UTC())
+
 	cal := buildCalendarMonthData(year, month, selected, events, loc, now)
+	cal.AgendaItems = buildCalendarAgenda(agendaEvents, loc, now)
 	data := pages.CalendarPageData{
 		ChurchName:   churchName,
 		ScheduleLine: scheduleBarLine(scheduleBar),

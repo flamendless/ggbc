@@ -1,4 +1,160 @@
-/* Anonymous contributor upload — matches landing editorial system */
+/* Ministry kiosk — anonymous contributor upload */
+
+.anon-kiosk {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #09245b 0%, #061a42 55%, #09245b 100%);
+  color: #fff;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.anon-kiosk__layout {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .anon-kiosk__layout {
+    grid-template-columns: 1fr minmax(320px, 420px);
+    gap: 2.5rem;
+  }
+}
+
+.anon-kiosk__layout--center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(100vh - 4rem);
+}
+
+.anon-kiosk__aside {
+  padding-top: 0.5rem;
+}
+
+.anon-kiosk__brand img {
+  width: 52px;
+  height: auto;
+  margin-bottom: 0.5rem;
+}
+
+.anon-kiosk__brand p {
+  margin: 0 0 1.5rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.anon-kiosk__headline {
+  font-family: var(--font-heading, "Roboto Slab", serif);
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  margin: 0 0 0.75rem;
+  line-height: 1.2;
+}
+
+.anon-kiosk__trust {
+  opacity: 0.85;
+  line-height: 1.6;
+  max-width: 36ch;
+}
+
+.anon-kiosk__steps {
+  list-style: none;
+  margin: 2rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.anon-kiosk__step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.anon-kiosk__step.is-active {
+  opacity: 1;
+}
+
+.anon-kiosk__step.is-done .anon-kiosk__step-marker {
+  background: var(--ggbc-gold, #c9a23f);
+  color: #1a1d26;
+}
+
+.anon-kiosk__step.is-muted {
+  opacity: 0.45;
+}
+
+.anon-kiosk__step-marker {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.anon-kiosk__step.is-active .anon-kiosk__step-marker {
+  border-color: var(--ggbc-gold, #c9a23f);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.anon-kiosk__formats {
+  font-size: 0.85rem;
+  opacity: 0.75;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  max-width: 22rem;
+}
+
+.anon-kiosk__card {
+  background: var(--anon-cream, #faf8f4);
+  color: var(--ggbc-gray-900, #1a1d26);
+  border-radius: 0.85rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.anon-kiosk__card--success {
+  max-width: 28rem;
+  text-align: center;
+}
+
+.anon-kiosk__card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.anon-kiosk__badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+}
+
+.anon-kiosk__caption {
+  margin: 0.75rem 0 0;
+  font-size: 0.82rem;
+  color: var(--ggbc-gray-600, #5a6172);
+  text-align: center;
+}
+
+/* Legacy centered portal (unused) */
 
 .anon-portal {
   --anon-blue: var(--ggbc-blue, #0038a8);
