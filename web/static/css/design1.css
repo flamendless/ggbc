@@ -812,6 +812,7 @@
   height: auto;
   aspect-ratio: 3 / 2;
   object-fit: cover;
+  object-position: center;
 }
 
 .gallery-fallback__title {
@@ -834,10 +835,21 @@
   color: var(--ggbc-text-muted);
 }
 
-.ministry-item__image,
-.split-feature__image--portrait,
+.ministry-item__image {
+  object-fit: cover;
+  object-position: center;
+  background: var(--ggbc-cream);
+}
+
+.split-feature__image--portrait {
+  object-fit: cover;
+  object-position: center top;
+  background: var(--ggbc-cream);
+}
+
 .connect-layout__image--welcome {
   object-fit: cover;
+  object-position: center;
   background: var(--ggbc-cream);
 }
 

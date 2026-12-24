@@ -1,3 +1,4 @@
+// Fallback JPEGs are bundled under web/static/img/fallbacks/ (Pexels License).
 package pages
 
 import (
@@ -6,15 +7,15 @@ import (
 )
 
 const (
-	FallbackPeekAbout     = "/static/img/fallbacks/peek-who-we-are.svg"
-	FallbackPeekMinistry  = "/static/img/fallbacks/peek-ministry.svg"
-	FallbackPeekLessons   = "/static/img/fallbacks/peek-lessons.svg"
-	FallbackMinistry      = "/static/img/fallbacks/ministry-fellowship.svg"
-	FallbackGalleryWorship  = "/static/img/fallbacks/gallery-sunday-worship.svg"
-	FallbackGalleryFellow = "/static/img/fallbacks/gallery-fellowship.svg"
-	FallbackGalleryOutreach = "/static/img/fallbacks/gallery-outreach.svg"
-	FallbackPastorPortrait  = "/static/img/fallbacks/pastor-portrait.svg"
-	FallbackConnectWelcome  = "/static/img/fallbacks/connect-welcome.svg"
+	FallbackPeekAbout       = "/static/img/fallbacks/peek-who-we-are.jpg"
+	FallbackPeekMinistry    = "/static/img/fallbacks/peek-ministry.jpg"
+	FallbackPeekLessons     = "/static/img/fallbacks/peek-lessons.jpg"
+	FallbackMinistry        = "/static/img/fallbacks/ministry-fellowship.jpg"
+	FallbackGalleryWorship  = "/static/img/fallbacks/gallery-sunday-worship.jpg"
+	FallbackGalleryFellow   = "/static/img/fallbacks/gallery-fellowship.jpg"
+	FallbackGalleryOutreach = "/static/img/fallbacks/gallery-outreach.jpg"
+	FallbackPastorPortrait  = "/static/img/fallbacks/pastor-portrait.jpg"
+	FallbackConnectWelcome  = "/static/img/fallbacks/connect-welcome.jpg"
 	FallbackConnectMap      = "/static/img/fallbacks/connect-map.svg"
 )
 

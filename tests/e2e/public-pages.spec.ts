@@ -43,13 +43,14 @@ test("homepage fallback illustrations load", async ({ page }) => {
   await page.waitForLoadState("networkidle");
 
   const fallbackSelectors = [
-    'img[src="/static/img/fallbacks/peek-who-we-are.svg"]',
-    'img[src="/static/img/fallbacks/peek-ministry.svg"]',
-    'img[src="/static/img/fallbacks/peek-lessons.svg"]',
-    'img[src="/static/img/fallbacks/ministry-fellowship.svg"]',
-    'img[src="/static/img/fallbacks/gallery-sunday-worship.svg"]',
-    'img[src="/static/img/fallbacks/pastor-portrait.svg"]',
-    'img[src="/static/img/fallbacks/connect-welcome.svg"]',
+    'img[src="/static/img/fallbacks/peek-who-we-are.jpg"]',
+    'img[src="/static/img/fallbacks/peek-ministry.jpg"]',
+    'img[src="/static/img/fallbacks/peek-lessons.jpg"]',
+    'img[src="/static/img/fallbacks/ministry-fellowship.jpg"]',
+    'img[src="/static/img/fallbacks/gallery-sunday-worship.jpg"]',
+    'img[src="/static/img/fallbacks/gallery-outreach.jpg"]',
+    'img[src="/static/img/fallbacks/pastor-portrait.jpg"]',
+    'img[src="/static/img/fallbacks/connect-welcome.jpg"]',
   ];
 
   for (const sel of fallbackSelectors) {
