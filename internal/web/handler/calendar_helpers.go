@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/flamendless/ggbc/internal/db"
+	"github.com/flamendless/ggbc/internal/html"
 	"github.com/flamendless/ggbc/web/templates/pages"
 )
 
@@ -136,7 +137,7 @@ func calendarEventView(ev db.TblCalendarEvent, loc *time.Location) pages.Calenda
 			timeLabel += " – " + end.Format("3:04 PM")
 		}
 	}
-	desc := ev.Description
+	desc := html.SanitizeRichContent(ev.Description)
 	if len(desc) > 200 {
 		desc = desc[:200] + "…"
 	}

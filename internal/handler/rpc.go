@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"net/http"
 
 	"connectrpc.com/connect"
 	ggbcv1 "github.com/flamendless/ggbc/gen/ggbc/v1"
@@ -10,6 +11,7 @@ import (
 	"github.com/flamendless/ggbc/internal/errs"
 	"github.com/flamendless/ggbc/internal/port"
 	"github.com/flamendless/ggbc/internal/service"
+	"github.com/flamendless/ggbc/internal/utils"
 	webhandler "github.com/flamendless/ggbc/internal/web/handler"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -19,7 +21,7 @@ type AuthHandler struct{ deps webhandler.Deps }
 func NewAuthHandler(deps webhandler.Deps) *AuthHandler { return &AuthHandler{deps: deps} }
 
 func (h *AuthHandler) Login(ctx context.Context, req *connect.Request[ggbcv1.LoginRequest]) (*connect.Response[ggbcv1.LoginResponse], error) {
-	res, err := h.deps.Auth.Login(ctx, req.Msg.GetEmail(), req.Msg.GetPassword(), clientIP(req))
+	res, err := h.deps.Auth.Login(ctx, req.Msg.GetEmail(), req.Msg.GetPassword(), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, err)
 	}
@@ -33,7 +35,8 @@ func (h *AuthHandler) Login(ctx context.Context, req *connect.Request[ggbcv1.Log
 
 func (h *AuthHandler) Logout(ctx context.Context, req *connect.Request[ggbcv1.LogoutRequest]) (*connect.Response[ggbcv1.LogoutResponse], error) {
 	c := claimsFromCtx(ctx)
-	_ = h.deps.Auth.Logout(ctx, c.UserID, "", clientIP(req))
+	refresh := req.Msg.GetRefreshToken()
+	_ = h.deps.Auth.Logout(ctx, c.UserID, refresh, rpcClientIP(h.deps, req))
 	return connect.NewResponse(&ggbcv1.LogoutResponse{}), nil
 }
 
@@ -51,7 +54,7 @@ func (h *AuthHandler) ForgotPassword(ctx context.Context, req *connect.Request[g
 }
 
 func (h *AuthHandler) ResetPassword(ctx context.Context, req *connect.Request[ggbcv1.ResetPasswordRequest]) (*connect.Response[ggbcv1.ResetPasswordResponse], error) {
-	if err := h.deps.Auth.ResetPassword(ctx, req.Msg.GetToken(), req.Msg.GetNewPassword(), clientIP(req)); err != nil {
+	if err := h.deps.Auth.ResetPassword(ctx, req.Msg.GetToken(), req.Msg.GetNewPassword(), rpcClientIP(h.deps, req)); err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	return connect.NewResponse(&ggbcv1.ResetPasswordResponse{}), nil
@@ -107,7 +110,7 @@ func (h *UserHandler) SetUserType(ctx context.Context, req *connect.Request[ggbc
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	u, err := h.deps.Auth.SetUserType(ctx, c.UserID, req.Msg.GetId(), convert.UserTypeFromProto(req.Msg.GetUserType()), clientIP(req))
+	u, err := h.deps.Auth.SetUserType(ctx, c.UserID, req.Msg.GetId(), convert.UserTypeFromProto(req.Msg.GetUserType()), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -119,7 +122,7 @@ func (h *UserHandler) DeactivateUser(ctx context.Context, req *connect.Request[g
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	u, err := h.deps.Auth.DeactivateUser(ctx, c.UserID, req.Msg.GetId(), clientIP(req))
+	u, err := h.deps.Auth.DeactivateUser(ctx, c.UserID, req.Msg.GetId(), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -160,7 +163,7 @@ func (h *LessonHandler) CreateLesson(ctx context.Context, req *connect.Request[g
 		ScriptureRef: req.Msg.GetScriptureRef(), BibleBook: enums.ParseBibleBookToEnum(req.Msg.GetBibleBook()),
 		SeriesID: req.Msg.GetSeriesId(), SourceType: convert.LessonSourceTypeFromProto(req.Msg.GetSourceType()),
 		GDriveURL: req.Msg.GetGdriveUrl(), TagNames: req.Msg.GetTagNames(), CreatedBy: c.UserID,
-	}, nil, "", 0, clientIP(req))
+	}, nil, "", 0, rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -176,7 +179,7 @@ func (h *LessonHandler) PublishLesson(ctx context.Context, req *connect.Request[
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	l, err := h.deps.Lessons.Publish(ctx, c.UserID, req.Msg.GetId(), clientIP(req))
+	l, err := h.deps.Lessons.Publish(ctx, c.UserID, req.Msg.GetId(), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -188,7 +191,7 @@ func (h *LessonHandler) DeleteLesson(ctx context.Context, req *connect.Request[g
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	if err := h.deps.Lessons.Delete(ctx, c.UserID, req.Msg.GetId(), clientIP(req)); err != nil {
+	if err := h.deps.Lessons.Delete(ctx, c.UserID, req.Msg.GetId(), rpcClientIP(h.deps, req)); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
 	return connect.NewResponse(&ggbcv1.DeleteLessonResponse{}), nil
@@ -259,7 +262,7 @@ func (h *ContentHandler) UpsertPage(ctx context.Context, req *connect.Request[gg
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	p, err := h.deps.Content.Upsert(ctx, c.UserID, convert.ContentPageKeyFromProto(req.Msg.GetPageKey()), req.Msg.GetTitle(), req.Msg.GetBodyHtml(), req.Msg.GetSortOrder(), clientIP(req))
+	p, err := h.deps.Content.Upsert(ctx, c.UserID, convert.ContentPageKeyFromProto(req.Msg.GetPageKey()), req.Msg.GetTitle(), req.Msg.GetBodyHtml(), req.Msg.GetSortOrder(), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -271,7 +274,7 @@ func (h *ContentHandler) PublishPage(ctx context.Context, req *connect.Request[g
 		return nil, err
 	}
 	c := claimsFromCtx(ctx)
-	p, err := h.deps.Content.Publish(ctx, c.UserID, convert.ContentPageKeyFromProto(req.Msg.GetPageKey()), clientIP(req))
+	p, err := h.deps.Content.Publish(ctx, c.UserID, convert.ContentPageKeyFromProto(req.Msg.GetPageKey()), rpcClientIP(h.deps, req))
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInternal, err)
 	}
@@ -327,9 +330,10 @@ func claimsFromCtx(ctx context.Context) port.TokenClaims {
 	return port.TokenClaims{}
 }
 
-func clientIP(req connect.AnyRequest) string {
-	if ip := req.Header().Get("X-Forwarded-For"); ip != "" {
-		return ip
+func rpcClientIP(deps webhandler.Deps, req connect.AnyRequest) string {
+	r := &http.Request{
+		RemoteAddr: req.Peer().Addr,
+		Header:     req.Header(),
 	}
-	return req.Peer().Addr
+	return utils.ClientIP(r, deps.Cfg.TrustedProxies)
 }

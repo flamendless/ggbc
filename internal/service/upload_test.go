@@ -38,6 +38,13 @@ func TestValidateProfileImage(t *testing.T) {
 	})
 }
 
+func TestMimeTypeFromFilenameIntegration(t *testing.T) {
+	mt := enums.MimeTypeFromExtension("sermon.pdf")
+	if err := ValidateAnonDocument(mt, 1024, "application/pdf"); err != nil {
+		t.Fatalf("sermon.pdf validation: %v", err)
+	}
+}
+
 func TestValidateAnonDocument(t *testing.T) {
 	if err := ValidateAnonDocument(enums.MIME_TYPE_PDF, 1024, "application/pdf"); err != nil {
 		t.Fatal(err)

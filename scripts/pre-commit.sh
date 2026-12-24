@@ -10,5 +10,7 @@ fi
 
 gofmt -w $(git diff --cached --name-only --diff-filter=ACM | grep '\.go$' || true)
 
+export CGO_ENABLED="${CGO_ENABLED:-1}"
+export GOFLAGS="${GOFLAGS:--tags=sqlite_fts5}"
 go vet ./...
 go test ./... -race -count=1

@@ -4,6 +4,8 @@ Gospel of Grace Baptist Church website - Go SSR + ConnectRPC + SQLite.
 
 ## Setup
 
+Go builds require **CGO** and the **`sqlite_fts5`** build tag (set automatically by `./scripts/run.sh` and `Makefile`).
+
 ```bash
 go mod download
 cp .env.example .env

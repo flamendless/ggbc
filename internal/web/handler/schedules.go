@@ -9,13 +9,12 @@ import (
 	"github.com/flamendless/ggbc/internal/enums"
 	"github.com/flamendless/ggbc/internal/port"
 	"github.com/flamendless/ggbc/internal/service"
-	"github.com/flamendless/ggbc/internal/utils"
 	"github.com/flamendless/ggbc/internal/web/flash"
 	"github.com/flamendless/ggbc/web/templates/pages"
 )
 
 func (p *Pages) AdminSchedules(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -42,21 +41,21 @@ func (p *Pages) AdminSchedules(w http.ResponseWriter, r *http.Request) {
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	csrfName, csrfToken := csrfToken(r)
-	_ = pages.AdminSchedules(items, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminSchedules(items, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminScheduleNew(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminScheduleForm(pages.ScheduleFormData{}, "", p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminScheduleForm(pages.ScheduleFormData{}, "", p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminScheduleCreate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -65,7 +64,7 @@ func (p *Pages) AdminScheduleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := scheduleFormData(r)
-	_, err := p.deps.Schedules.Create(r.Context(), claims.UserID, scheduleInputFromForm(data), utils.ClientIP(r))
+	_, err := p.deps.Schedules.Create(r.Context(), claims.UserID, scheduleInputFromForm(data), p.clientIP(r))
 	if err != nil {
 		p.renderScheduleForm(w, r, claims, err.Error(), data, "")
 		return
@@ -75,7 +74,7 @@ func (p *Pages) AdminScheduleCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminScheduleEdit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -89,11 +88,11 @@ func (p *Pages) AdminScheduleEdit(w http.ResponseWriter, r *http.Request) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	data := scheduleFormFromRow(row)
-	_ = pages.AdminScheduleForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminScheduleForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminScheduleUpdate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -103,7 +102,7 @@ func (p *Pages) AdminScheduleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := scheduleFormData(r)
-	_, err := p.deps.Schedules.Update(r.Context(), claims.UserID, id, scheduleInputFromForm(data), utils.ClientIP(r))
+	_, err := p.deps.Schedules.Update(r.Context(), claims.UserID, id, scheduleInputFromForm(data), p.clientIP(r))
 	if err != nil {
 		p.renderScheduleForm(w, r, claims, err.Error(), data, id)
 		return
@@ -113,12 +112,12 @@ func (p *Pages) AdminScheduleUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminScheduleDelete(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
 	id := r.PathValue("id")
-	if err := p.deps.Schedules.Delete(r.Context(), claims.UserID, id, utils.ClientIP(r)); err != nil {
+	if err := p.deps.Schedules.Delete(r.Context(), claims.UserID, id, p.clientIP(r)); err != nil {
 		flash.SetError(w, "Could not delete schedule.")
 	} else {
 		flash.SetSuccess(w, "Schedule deleted.")
@@ -129,7 +128,7 @@ func (p *Pages) AdminScheduleDelete(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) renderScheduleForm(w http.ResponseWriter, r *http.Request, claims *port.TokenClaims, errMsg string, data pages.ScheduleFormData, id string) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
-	_ = pages.AdminScheduleForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminScheduleForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func scheduleFormData(r *http.Request) pages.ScheduleFormData {

@@ -4,6 +4,9 @@ SELECT * FROM tbl_content_pages ORDER BY sort_order, title;
 -- name: GetContentPageByKey :one
 SELECT * FROM tbl_content_pages WHERE page_key = ? LIMIT 1;
 
+-- name: GetPublishedContentPageByKey :one
+SELECT * FROM tbl_content_pages WHERE page_key = ? AND status = 'PUBLISHED' LIMIT 1;
+
 -- name: GetContentPageByID :one
 SELECT * FROM tbl_content_pages WHERE id = ? LIMIT 1;
 

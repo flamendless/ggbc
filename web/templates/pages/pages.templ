@@ -36,6 +36,7 @@ templ adminLoginBody(csrfName string, csrfToken string) {
 					</div>
 					<button type="submit" class="btn btn--primary">Sign in</button>
 				</form>
+				<p class="login-card__help">Forgot your password? Contact a church administrator — self-service email reset is not enabled yet.</p>
 			</div>
 		</div>
 		<p class="login-page__back">
@@ -44,8 +45,8 @@ templ adminLoginBody(csrfName string, csrfToken string) {
 	</div>
 }
 
-templ AdminDashboard(lessonCount int, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Dashboard", "dashboard", showUsersNav, toastMsg, successMsg, adminDashboardBody(lessonCount))
+templ AdminDashboard(lessonCount int, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Dashboard", "dashboard", navVisible, toastMsg, successMsg, adminDashboardBody(lessonCount))
 }
 
 templ adminDashboardBody(lessonCount int) {
@@ -68,8 +69,8 @@ templ adminDashboardBody(lessonCount int) {
 	</div>
 }
 
-templ AdminLessons(items []LessonItem, query string, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Lessons", "lessons", showUsersNav, toastMsg, successMsg, adminLessonsBody(items, query))
+templ AdminLessons(items []LessonItem, query string, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Lessons", "lessons", navVisible, toastMsg, successMsg, adminLessonsBody(items, query))
 }
 
 templ adminLessonsBody(items []LessonItem, query string) {
@@ -130,8 +131,8 @@ type LessonFormData struct {
 	Title, Slug, Description string
 }
 
-templ AdminLessonForm(toastMsg string, successMsg string, data LessonFormData, showUsersNav bool, csrfName string, csrfToken string) {
-	@templates.AdminLayout("New Lesson", "lessons", showUsersNav, toastMsg, successMsg, adminLessonFormBody(data, csrfName, csrfToken))
+templ AdminLessonForm(toastMsg string, successMsg string, data LessonFormData, navVisible map[string]bool, csrfName string, csrfToken string) {
+	@templates.AdminLayout("New Lesson", "lessons", navVisible, toastMsg, successMsg, adminLessonFormBody(data, csrfName, csrfToken))
 }
 
 templ adminLessonFormBody(data LessonFormData, csrfName string, csrfToken string) {
@@ -219,8 +220,8 @@ type AdminSiteSettingsData struct {
 	UpdatedAt string
 }
 
-templ AdminSiteSettings(data AdminSiteSettingsData, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Site Settings", "settings", showUsersNav, toastMsg, successMsg, adminSiteSettingsBody(data, csrfName, csrfToken))
+templ AdminSiteSettings(data AdminSiteSettingsData, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Site Settings", "settings", navVisible, toastMsg, successMsg, adminSiteSettingsBody(data, csrfName, csrfToken))
 }
 
 templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfToken string) {
@@ -340,8 +341,8 @@ templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfTok
 	</div>
 }
 
-templ AdminContent(items []ContentItem, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Content", "content", showUsersNav, toastMsg, successMsg, adminContentBody(items))
+templ AdminContent(items []ContentItem, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Content", "content", navVisible, toastMsg, successMsg, adminContentBody(items))
 }
 
 templ adminContentBody(items []ContentItem) {
@@ -383,8 +384,8 @@ type UserItem struct {
 	ID, Email, UserType string
 }
 
-templ AdminUsers(items []UserItem, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Users", "users", showUsersNav, toastMsg, successMsg, adminUsersBody(items))
+templ AdminUsers(items []UserItem, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Users", "users", navVisible, toastMsg, successMsg, adminUsersBody(items))
 }
 
 templ adminUsersBody(items []UserItem) {
@@ -424,8 +425,8 @@ type AuditItem struct {
 	Module, Activity, CreatedAt string
 }
 
-templ AdminAudit(items []AuditItem, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Audit Logs", "audit", showUsersNav, toastMsg, successMsg, adminAuditBody(items))
+templ AdminAudit(items []AuditItem, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Audit Logs", "audit", navVisible, toastMsg, successMsg, adminAuditBody(items))
 }
 
 templ adminAuditBody(items []AuditItem) {
@@ -467,8 +468,8 @@ type DownloadItem struct {
 	LessonID, IP, CreatedAt string
 }
 
-templ AdminDownloads(items []DownloadItem, showUsersNav bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Downloads", "downloads", showUsersNav, toastMsg, successMsg, adminDownloadsBody(items))
+templ AdminDownloads(items []DownloadItem, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Downloads", "downloads", navVisible, toastMsg, successMsg, adminDownloadsBody(items))
 }
 
 templ adminDownloadsBody(items []DownloadItem) {
@@ -517,8 +518,8 @@ type ScheduleFormData struct {
 	Days map[string]bool
 }
 
-templ AdminSchedules(items []ScheduleItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Schedules", "schedules", showUsersNav, toastMsg, successMsg, adminSchedulesBody(items, csrfName, csrfToken))
+templ AdminSchedules(items []ScheduleItem, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Schedules", "schedules", navVisible, toastMsg, successMsg, adminSchedulesBody(items, csrfName, csrfToken))
 }
 
 templ adminSchedulesBody(items []ScheduleItem, csrfName string, csrfToken string) {
@@ -575,8 +576,8 @@ templ adminSchedulesBody(items []ScheduleItem, csrfName string, csrfToken string
 	}
 }
 
-templ AdminScheduleForm(data ScheduleFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout(scheduleFormTitle(id), "schedules", showUsersNav, toastMsg, successMsg, adminScheduleFormBody(data, id, csrfName, csrfToken))
+templ AdminScheduleForm(data ScheduleFormData, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(scheduleFormTitle(id), "schedules", navVisible, toastMsg, successMsg, adminScheduleFormBody(data, id, csrfName, csrfToken))
 }
 
 func scheduleFormTitle(id string) string {
@@ -675,8 +676,8 @@ type MinistryFormData struct {
 	SortOrder int
 }
 
-templ AdminMinistries(items []MinistryItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Ministries", "ministries", showUsersNav, toastMsg, successMsg, adminMinistriesBody(items, csrfName, csrfToken))
+templ AdminMinistries(items []MinistryItem, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Ministries", "ministries", navVisible, toastMsg, successMsg, adminMinistriesBody(items, csrfName, csrfToken))
 }
 
 templ adminMinistriesBody(items []MinistryItem, csrfName string, csrfToken string) {
@@ -731,8 +732,8 @@ templ adminMinistriesBody(items []MinistryItem, csrfName string, csrfToken strin
 	}
 }
 
-templ AdminMinistryForm(data MinistryFormData, images []MinistryImageItem, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout(ministryFormTitle(id), "ministries", showUsersNav, toastMsg, successMsg, adminMinistryFormBody(data, images, id, csrfName, csrfToken))
+templ AdminMinistryForm(data MinistryFormData, images []MinistryImageItem, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(ministryFormTitle(id), "ministries", navVisible, toastMsg, successMsg, adminMinistryFormBody(data, images, id, csrfName, csrfToken))
 }
 
 func ministryFormTitle(id string) string {
@@ -828,8 +829,8 @@ type ShowcaseFormData struct {
 	SortOrder int
 }
 
-templ AdminShowcase(items []ShowcaseItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Showcase", "showcase", showUsersNav, toastMsg, successMsg, adminShowcaseBody(items, csrfName, csrfToken))
+templ AdminShowcase(items []ShowcaseItem, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Showcase", "showcase", navVisible, toastMsg, successMsg, adminShowcaseBody(items, csrfName, csrfToken))
 }
 
 templ adminShowcaseBody(items []ShowcaseItem, csrfName string, csrfToken string) {
@@ -888,8 +889,8 @@ templ adminShowcaseBody(items []ShowcaseItem, csrfName string, csrfToken string)
 	}
 }
 
-templ AdminShowcaseForm(data ShowcaseFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout(showcaseFormTitle(id), "showcase", showUsersNav, toastMsg, successMsg, adminShowcaseFormBody(data, id, csrfName, csrfToken))
+templ AdminShowcaseForm(data ShowcaseFormData, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(showcaseFormTitle(id), "showcase", navVisible, toastMsg, successMsg, adminShowcaseFormBody(data, id, csrfName, csrfToken))
 }
 
 func showcaseFormTitle(id string) string {
@@ -977,8 +978,8 @@ type CalendarEventFormData struct {
 	Status string
 }
 
-templ AdminCalendarEvents(items []CalendarEventItem, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Calendar Events", "calendar-events", showUsersNav, toastMsg, successMsg, adminCalendarEventsBody(items, csrfName, csrfToken))
+templ AdminCalendarEvents(items []CalendarEventItem, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Calendar Events", "calendar-events", navVisible, toastMsg, successMsg, adminCalendarEventsBody(items, csrfName, csrfToken))
 }
 
 templ adminCalendarEventsBody(items []CalendarEventItem, csrfName string, csrfToken string) {
@@ -1033,8 +1034,8 @@ templ adminCalendarEventsBody(items []CalendarEventItem, csrfName string, csrfTo
 	}
 }
 
-templ AdminCalendarEventForm(data CalendarEventFormData, id string, showUsersNav bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout(calendarEventFormTitle(id), "calendar-events", showUsersNav, toastMsg, successMsg, adminCalendarEventFormBody(data, id, csrfName, csrfToken))
+templ AdminCalendarEventForm(data CalendarEventFormData, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout(calendarEventFormTitle(id), "calendar-events", navVisible, toastMsg, successMsg, adminCalendarEventFormBody(data, id, csrfName, csrfToken))
 }
 
 func calendarEventFormTitle(id string) string {

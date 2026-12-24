@@ -1,12 +1,14 @@
 package handler
 
 import (
+	"errors"
 	"io"
 	"net/http"
 	"strings"
 
 	"github.com/flamendless/ggbc/internal/auth"
 	"github.com/flamendless/ggbc/internal/constants"
+	"github.com/flamendless/ggbc/internal/html"
 	"github.com/flamendless/ggbc/internal/db"
 	"github.com/flamendless/ggbc/internal/enums"
 	"github.com/flamendless/ggbc/internal/errs"
@@ -23,23 +25,6 @@ type Pages struct {
 
 func NewPages(deps Deps) *Pages { return &Pages{deps: deps} }
 
-func (p *Pages) session(r *http.Request) (*port.TokenClaims, error) {
-	token := auth.CookieValue(r.Header, auth.CookieAccess)
-	if token == "" {
-		return nil, errs.ErrUnauthorized
-	}
-	return p.deps.Auth.ParseAccess(r.Context(), token)
-}
-
-func (p *Pages) requireAdmin(w http.ResponseWriter, r *http.Request) (*port.TokenClaims, bool) {
-	claims, err := p.session(r)
-	if err != nil {
-		http.Redirect(w, r, constants.RouteAdminLogin, http.StatusSeeOther)
-		return nil, false
-	}
-	return claims, true
-}
-
 func (p *Pages) Home(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	settings, err := p.deps.SiteSettings.Get(ctx)
@@ -48,9 +33,9 @@ func (p *Pages) Home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	vision, _ := p.deps.Content.GetByKey(ctx, enums.CONTENT_PAGE_KEY_VISION)
-	mission, _ := p.deps.Content.GetByKey(ctx, enums.CONTENT_PAGE_KEY_MISSION)
-	goals, _ := p.deps.Content.GetByKey(ctx, enums.CONTENT_PAGE_KEY_GOALS)
+	vision, _ := p.deps.Content.GetPublishedByKey(ctx, enums.CONTENT_PAGE_KEY_VISION)
+	mission, _ := p.deps.Content.GetPublishedByKey(ctx, enums.CONTENT_PAGE_KEY_MISSION)
+	goals, _ := p.deps.Content.GetPublishedByKey(ctx, enums.CONTENT_PAGE_KEY_GOALS)
 
 	schedules, _ := p.deps.Schedules.List(ctx)
 	scheduleBar := buildScheduleBarItems(schedules)
@@ -74,9 +59,9 @@ func (p *Pages) Home(w http.ResponseWriter, r *http.Request) {
 	data := pages.HomeData{
 		ChurchName:     churchName,
 		Settings:       p.siteSettingsView(settings),
-		Vision:         pages.ContentBlock{Title: vision.Title, BodyHTML: vision.BodyHtml},
-		Mission:        pages.ContentBlock{Title: mission.Title, BodyHTML: mission.BodyHtml},
-		Goals:          pages.ContentBlock{Title: goals.Title, BodyHTML: goals.BodyHtml},
+		Vision:         pages.ContentBlock{Title: vision.Title, BodyHTML: safeHTML(vision.BodyHtml)},
+		Mission:        pages.ContentBlock{Title: mission.Title, BodyHTML: safeHTML(mission.BodyHtml)},
+		Goals:          pages.ContentBlock{Title: goals.Title, BodyHTML: safeHTML(goals.BodyHtml)},
 		ScheduleBar:    scheduleBar,
 		ScheduleLine:   scheduleBarLine(scheduleBar),
 		Ministries:     ministries,
@@ -136,10 +121,14 @@ func (p *Pages) AdminLoginPost(w http.ResponseWriter, r *http.Request) {
 		_ = pages.AdminLogin("Invalid form submission", csrfName, csrfToken).Render(r.Context(), w)
 		return
 	}
-	res, err := p.deps.Auth.Login(r.Context(), r.FormValue("email"), r.FormValue("password"), utils.ClientIP(r))
+	res, err := p.deps.Auth.Login(r.Context(), r.FormValue("email"), r.FormValue("password"), p.clientIP(r))
 	if err != nil {
 		csrfName, csrfToken := csrfToken(r)
-		_ = pages.AdminLogin("Invalid credentials", csrfName, csrfToken).Render(r.Context(), w)
+		msg := errs.UserMessage(err)
+		if errors.Is(err, errs.ErrAccountLocked) {
+			msg = errs.UserMessage(errs.ErrAccountLocked)
+		}
+		_ = pages.AdminLogin(msg, csrfName, csrfToken).Render(r.Context(), w)
 		return
 	}
 	auth.SetAuthCookies(w.Header(), p.deps.Cfg, res.AccessToken, res.RefreshToken)
@@ -147,8 +136,8 @@ func (p *Pages) AdminLoginPost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminLogout(w http.ResponseWriter, r *http.Request) {
-	if claims, err := p.session(r); err == nil {
-		_ = p.deps.Auth.Logout(r.Context(), claims.UserID, auth.CookieValue(r.Header, auth.CookieRefresh), utils.ClientIP(r))
+	if claims, err := p.session(w, r); err == nil {
+		_ = p.deps.Auth.Logout(r.Context(), claims.UserID, auth.CookieValue(r.Header, auth.CookieRefresh), p.clientIP(r))
 	}
 	auth.ClearAuthCookies(w.Header(), p.deps.Cfg)
 	http.Redirect(w, r, constants.RouteAdminLogin, http.StatusSeeOther)
@@ -176,11 +165,11 @@ func lessonFormData(r *http.Request) pages.LessonFormData {
 func (p *Pages) renderLessonForm(w http.ResponseWriter, r *http.Request, claims *port.TokenClaims, errMsg string, data pages.LessonFormData) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
-	_ = pages.AdminLessonForm(toastMsg, successMsg, data, p.showUsersNav(claims), csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminLessonForm(toastMsg, successMsg, data, p.adminNavVisible(claims), csrfName, csrfToken).Render(r.Context(), w)
 }
 
-func (p *Pages) showUsersNav(claims *port.TokenClaims) bool {
-	return claims.UserType.IsSuperuser()
+func safeHTML(body string) string {
+	return html.SanitizeRichContent(body)
 }
 
 func (p *Pages) AdminDashboard(w http.ResponseWriter, r *http.Request) {
@@ -190,11 +179,11 @@ func (p *Pages) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	count, _ := p.deps.Lessons.Count(r.Context())
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminDashboard(int(count), p.showUsersNav(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminDashboard(int(count), p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminLessons(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_READ)
 	if !ok {
 		return
 	}
@@ -212,21 +201,21 @@ func (p *Pages) AdminLessons(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminLessons(lessons, q, p.showUsersNav(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminLessons(lessons, q, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminLessonNew(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_MANAGE)
 	if !ok {
 		return
 	}
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminLessonForm(toastMsg, successMsg, pages.LessonFormData{}, p.showUsersNav(claims), csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminLessonForm(toastMsg, successMsg, pages.LessonFormData{}, p.adminNavVisible(claims), csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminLessonCreate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_MANAGE)
 	if !ok {
 		return
 	}
@@ -252,9 +241,9 @@ func (p *Pages) AdminLessonCreate(w http.ResponseWriter, r *http.Request) {
 		Title: r.FormValue("title"), Slug: r.FormValue("slug"), Description: r.FormValue("description"),
 		ScriptureRef: r.FormValue("scripture_ref"), BibleBook: enums.ParseBibleBookToEnum(r.FormValue("bible_book")),
 		SourceType: source, GDriveURL: r.FormValue("gdrive_url"), CreatedBy: claims.UserID,
-	}, file, filename, size, utils.ClientIP(r))
+	}, file, filename, size, p.clientIP(r))
 	if err != nil {
-		p.renderLessonForm(w, r, claims, err.Error(), data)
+		p.renderLessonForm(w, r, claims, errs.UserMessage(err), data)
 		return
 	}
 	http.Redirect(w, r, constants.RouteAdminLessons, http.StatusSeeOther)
@@ -271,7 +260,7 @@ func (p *Pages) siteSettingsView(settings db.TblSiteSetting) pages.SiteSettingsV
 		PastorName:         settings.PastorName,
 		PastorLifeVerse:    settings.PastorLifeVerse,
 		PastorLifeVerseRef: settings.PastorLifeVerseRef,
-		PastorBio:          settings.PastorBio,
+		PastorBio:          safeHTML(settings.PastorBio),
 		PastorImagePath:    settings.PastorImagePath,
 	}
 }
@@ -302,11 +291,11 @@ func (p *Pages) renderSiteSettings(w http.ResponseWriter, r *http.Request, claim
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
 	data := pages.AdminSiteSettingsData{Settings: settings, UpdatedAt: updatedAt}
-	_ = pages.AdminSiteSettings(data, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminSiteSettings(data, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminSiteSettings(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -322,11 +311,11 @@ func (p *Pages) AdminSiteSettings(w http.ResponseWriter, r *http.Request) {
 		Settings:  p.siteSettingsView(settings),
 		UpdatedAt: utils.FormatTimeDisplay(settings.UpdatedAt, p.deps.Cfg.DefaultTimezone),
 	}
-	_ = pages.AdminSiteSettings(data, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminSiteSettings(data, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -347,7 +336,7 @@ func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) 
 		if hdr.Size > 0 {
 			pastorImagePath, err = p.deps.SiteSettings.SavePastorPhoto(f, hdr.Filename, hdr.Size, hdr.Header.Get("Content-Type"))
 			if err != nil {
-				p.renderSiteSettings(w, r, claims, err.Error(), withPastorImage(form, current.PastorImagePath), "")
+				p.renderSiteSettings(w, r, claims, errs.UserMessage(err), withPastorImage(form, current.PastorImagePath), "")
 				return
 			}
 		}
@@ -364,9 +353,9 @@ func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) 
 		PastorLifeVerseRef: form.PastorLifeVerseRef,
 		PastorBio:          form.PastorBio,
 		PastorImagePath:    pastorImagePath,
-	}, utils.ClientIP(r))
+	}, p.clientIP(r))
 	if err != nil {
-		p.renderSiteSettings(w, r, claims, err.Error(), withPastorImage(form, pastorImagePath), "")
+		p.renderSiteSettings(w, r, claims, errs.UserMessage(err), withPastorImage(form, pastorImagePath), "")
 		return
 	}
 	flash.SetSuccess(w, "Settings saved successfully.")
@@ -374,7 +363,7 @@ func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) 
 }
 
 func (p *Pages) AdminContent(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_READ)
 	if !ok {
 		return
 	}
@@ -384,17 +373,12 @@ func (p *Pages) AdminContent(w http.ResponseWriter, r *http.Request) {
 		items = append(items, pages.ContentItem{Key: pg.PageKey, Title: pg.Title, Status: pg.Status})
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminContent(items, p.showUsersNav(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminContent(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminUsers(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_USER_MANAGE)
 	if !ok {
-		return
-	}
-	if !claims.UserType.IsSuperuser() {
-		flash.SetError(w, "You don't have permission to view users.")
-		http.Redirect(w, r, constants.RouteAdmin, http.StatusSeeOther)
 		return
 	}
 	users, _ := p.deps.Auth.ListUsers(r.Context())
@@ -403,11 +387,11 @@ func (p *Pages) AdminUsers(w http.ResponseWriter, r *http.Request) {
 		items = append(items, pages.UserItem{ID: u.ID, Email: u.Email, UserType: u.UserType})
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminUsers(items, true, toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminUsers(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminAudit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_AUDIT_READ)
 	if !ok {
 		return
 	}
@@ -419,11 +403,11 @@ func (p *Pages) AdminAudit(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminAudit(items, p.showUsersNav(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminAudit(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminDownloads(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_READ)
 	if !ok {
 		return
 	}
@@ -433,13 +417,17 @@ func (p *Pages) AdminDownloads(w http.ResponseWriter, r *http.Request) {
 		items = append(items, pages.DownloadItem{LessonID: l.LessonID, IP: l.IpAddress, CreatedAt: utils.FormatTimeDisplay(l.CreatedAt, p.deps.Cfg.DefaultTimezone)})
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminDownloads(items, p.showUsersNav(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminDownloads(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) Download(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	lesson, err := p.deps.Lessons.Get(r.Context(), id)
 	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if enums.ParseLessonStatusToEnum(lesson.Status) != enums.LESSON_STATUS_PUBLISHED {
 		http.NotFound(w, r)
 		return
 	}
@@ -453,7 +441,7 @@ func (p *Pages) Download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rc.Close()
-	_ = p.deps.Lessons.LogDownload(r.Context(), id, utils.ClientIP(r), r.UserAgent())
+	_ = p.deps.Lessons.LogDownload(r.Context(), id, p.clientIP(r), r.UserAgent())
 	w.Header().Set("Content-Disposition", "attachment; filename=\""+name+"\"")
 	_, _ = io.Copy(w, rc)
 }

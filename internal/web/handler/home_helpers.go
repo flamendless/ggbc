@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/flamendless/ggbc/internal/db"
+	"github.com/flamendless/ggbc/internal/html"
 	"github.com/flamendless/ggbc/internal/enums"
 	"github.com/flamendless/ggbc/internal/service"
 	"github.com/flamendless/ggbc/web/templates/pages"
@@ -93,7 +94,7 @@ func buildMinistryViews(rows []db.TblMinistry, images map[string][]db.TblMinistr
 		}
 		view := pages.MinistryView{
 			Name:        row.Name,
-			Description: row.Description,
+			Description: html.SanitizeRichContent(row.Description),
 			ImagePath:   "/static/images/gallery-placeholder.svg",
 			ImageAlt:    row.Name,
 		}

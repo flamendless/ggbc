@@ -11,3 +11,4 @@ web/templates/**/*_templ.go
 .DS_Store
 .idea/
 .vscode/
+node_modules
