@@ -843,7 +843,7 @@
 
 .split-feature__image--portrait {
   object-fit: cover;
-  object-position: center top;
+  object-position: center;
   background: var(--ggbc-cream);
 }
 

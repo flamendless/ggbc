@@ -30,6 +30,8 @@ for (const p of pages) {
       const imgs = Array.from(document.querySelectorAll("img[src*='/static/img/fallbacks/']"));
       return imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0);
     });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
   }
 
   test(`screenshot ${p.name} @desktop`, async ({ page }, testInfo) => {
