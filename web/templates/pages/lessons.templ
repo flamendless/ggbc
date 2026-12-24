@@ -22,94 +22,132 @@ type BibleBookOption struct {
 	Label string
 }
 
+type BookSpine struct {
+	Value string
+	Label string
+	Count int
+}
+
 type LessonsData struct {
-	ChurchName   string
-	ScheduleLine string
-	Settings     SiteSettingsView
-	Query        string
-	BookFilter   string
-	Books        []BibleBookOption
-	Items        []LessonView
-	TotalCount   int
+	ChurchName    string
+	ScheduleLine  string
+	Settings      SiteSettingsView
+	Query         string
+	BookFilter    string
+	Books         []BibleBookOption
+	Items         []LessonView
+	TotalCount    int
+	TotalLessons  int
+	TotalBooks    int
+	OldTestament  []BookSpine
+	NewTestament  []BookSpine
 }
 
 templ Lessons(data LessonsData) {
-	@templates.LandingLayout("Lessons — " + data.ChurchName, lessonsBody(data))
+	@templates.LandingLayout("Lessons — "+data.ChurchName, lessonsBody(data))
 }
 
 templ lessonsBody(data LessonsData) {
-	@lessonsScheduleBar(data.ScheduleLine)
-	@lessonsNavbar(data.ChurchName)
-	<main class="lessons-page">
-		<section class="lessons-hero">
-			<div class="container lessons-hero__inner">
-				<div class="lessons-hero__intro animate-fade-up">
-					<p class="lessons-hero__eyebrow">Sermons &amp; studies</p>
-					<h1 class="lessons-hero__title">Search the Library</h1>
-					<p class="lessons-hero__lead">
-						Find lessons by title, scripture reference, topic, or keyword.
-					</p>
+	@templates.PublicScheduleBar(data.ScheduleLine)
+	@templates.PublicNav(data.ChurchName, templates.PublicNavLessons, false)
+	<main class="lessons-page lessons-page--shelf">
+		<header class="library-header">
+			<div class="container library-header__inner">
+				<div>
+					<p class="library-header__eyebrow">Sermons &amp; studies</p>
+					<h1 class="library-header__title">The GGBC Library</h1>
 				</div>
-				<form class="lessons-search animate-fade-up animate-delay-1" method="get" action="/lessons" role="search">
-					<label class="lessons-search__label" for="lessons-q">Search lessons</label>
-					<div class="lessons-search__row">
-						<span class="lessons-search__icon" aria-hidden="true">
+				<p class="library-header__meta">
+					{ fmt.Sprintf("%d lessons", data.TotalLessons) }
+					<span aria-hidden="true">·</span>
+					{ fmt.Sprintf("%d books", data.TotalBooks) }
+				</p>
+			</div>
+			<div class="container">
+				<form class="library-search" method="get" action="/lessons" role="search" id="library-search-form">
+					<label class="visually-hidden" for="lessons-q">Search lessons</label>
+					<div class="library-search__row">
+						<span class="library-search__icon" aria-hidden="true">
 							<i data-lucide="search"></i>
 						</span>
 						<input
 							id="lessons-q"
-							class="lessons-search__input"
+							class="library-search__input"
 							type="search"
 							name="q"
 							value={ data.Query }
-							placeholder="Title, scripture, topic, or keyword…"
+							placeholder="Search title, scripture, or topic…"
 							autocomplete="off"
+							data-library-search
 						/>
-						<button type="submit" class="btn btn--primary lessons-search__submit">Search</button>
+						<kbd class="library-search__kbd" aria-hidden="true">/</kbd>
 					</div>
-					<div class="lessons-search__filters">
-						<label class="lessons-search__filter-label" for="lessons-book">Bible book</label>
-						<div class="lessons-search__filter-wrap">
-							<select id="lessons-book" class="lessons-search__select" name="book" onchange="this.form.requestSubmit()">
-								<option value="">All books</option>
-								for _, book := range data.Books {
-									if book.Value == data.BookFilter {
-										<option value={ book.Value } selected>{ book.Label }</option>
-									} else {
-										<option value={ book.Value }>{ book.Label }</option>
-									}
-								}
-							</select>
-							<i data-lucide="chevron-down" class="lessons-search__select-icon" aria-hidden="true"></i>
-						</div>
-					</div>
+					if data.BookFilter != "" {
+						<input type="hidden" name="book" value={ data.BookFilter }/>
+					}
 				</form>
 			</div>
-		</section>
-		<section class="lessons-results" aria-labelledby="lessons-results-heading">
-			<div class="container">
-				if data.Query != "" || data.BookFilter != "" {
-					<p class="lessons-results__count" id="lessons-results-heading">
+		</header>
+		if data.Query != "" || data.BookFilter != "" {
+			<section class="library-results container" aria-labelledby="library-results-heading">
+				<div class="library-results__head">
+					<h2 id="library-results-heading" class="library-results__title">
 						{ fmt.Sprintf("%d result%s", data.TotalCount, pluralSuffix(data.TotalCount)) }
-					</p>
-				} else if data.TotalCount > 0 {
-					<p class="lessons-results__count" id="lessons-results-heading">
-						{ fmt.Sprintf("%d lesson%s", data.TotalCount, pluralSuffix(data.TotalCount)) }
-					</p>
-				}
+						if data.BookFilter != "" {
+							<span class="library-results__filter">
+								in { bookSpineLabel(data) }
+								<a href={ lessonsClearBookHref(data) } class="library-results__clear">Clear book</a>
+							</span>
+						}
+					</h2>
+				</div>
 				if len(data.Items) == 0 {
 					@lessonsEmptyState(data)
 				} else {
-					<ul class="lessons-list">
+					<ul class="lessons-list lessons-list--compact">
 						for _, item := range data.Items {
 							@lessonCard(item)
 						}
 					</ul>
 				}
-			</div>
-		</section>
+			</section>
+		} else {
+			<section class="library-shelves" aria-label="Browse by Bible book">
+				@bibleShelf("Old Testament", "39 books · tap a spine to browse", data.OldTestament, data.BookFilter)
+				@bibleShelf("New Testament", "27 books", data.NewTestament, data.BookFilter)
+			</section>
+		}
 	</main>
-	@lessonsFooter(data)
+	@templates.PublicFooter(lessonsFooterData(data))
+}
+
+func bookSpineLabel(data LessonsData) string {
+	for _, b := range data.OldTestament {
+		if b.Value == data.BookFilter {
+			return b.Label
+		}
+	}
+	for _, b := range data.NewTestament {
+		if b.Value == data.BookFilter {
+			return b.Label
+		}
+	}
+	return data.BookFilter
+}
+
+func lessonsClearBookHref(data LessonsData) templ.SafeURL {
+	if data.Query != "" {
+		return templ.SafeURL("/lessons?q=" + data.Query)
+	}
+	return templ.SafeURL("/lessons")
+}
+
+func lessonsFooterData(data LessonsData) templates.PublicFooterData {
+	return templates.PublicFooterData{
+		ChurchName:   data.ChurchName,
+		Address:      data.Settings.ChurchAddress,
+		ScheduleLine: data.ScheduleLine,
+	}
 }
 
 func pluralSuffix(n int) string {
@@ -119,37 +157,43 @@ func pluralSuffix(n int) string {
 	return "s"
 }
 
-templ lessonsScheduleBar(scheduleLine string) {
-	if scheduleLine != "" {
-		<div class="schedule-bar" aria-label="Service times">
-			<div class="container schedule-bar__inner">
-				<p class="schedule-bar__text">{ scheduleLine }</p>
+templ bibleShelf(title, hint string, spines []BookSpine, activeBook string) {
+	<div class="bible-shelf">
+		<div class="container">
+			<header class="bible-shelf__head">
+				<h2 class="bible-shelf__title">{ title }</h2>
+				<p class="bible-shelf__hint">{ hint }</p>
+			</header>
+			<div class="bible-shelf__board" role="list">
+				for i, spine := range spines {
+					@bookSpineLink(spine, activeBook, i)
+				}
 			</div>
 		</div>
-	}
+	</div>
 }
 
-templ lessonsNavbar(churchName string) {
-	<header class="site-header is-scrolled" id="top">
-		<nav class="nav container" aria-label="Main navigation">
-			<a href="/" class="nav__brand">
-				<img src="/static/images/logo.png" alt="" class="nav__logo" width="40" height="40"/>
-				<span class="nav__name">{ churchName }</span>
-			</a>
-			<button class="nav__toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-menu">
-				<i data-lucide="menu" class="nav__toggle-icon nav__toggle-icon--open"></i>
-				<i data-lucide="x" class="nav__toggle-icon nav__toggle-icon--close"></i>
-			</button>
-			<ul class="nav__menu" id="nav-menu">
-				<li><a href="/#about" class="nav__link">About</a></li>
-				<li><a href="/#gallery" class="nav__link">Gallery</a></li>
-				<li><a href="/#pastor" class="nav__link">Our Pastor</a></li>
-				<li><a href="/#connect" class="nav__link">Connect</a></li>
-				<li><a href="/calendar" class="nav__link">Calendar</a></li>
-				<li><a href="/lessons" class="nav__link nav__link--cta nav__link--active">Lessons</a></li>
-			</ul>
-		</nav>
-	</header>
+templ bookSpineLink(spine BookSpine, activeBook string, index int) {
+	<a
+		class={ bookSpineClass(spine, activeBook, index) }
+		href={ templ.URL("/lessons?book=" + spine.Value) }
+		role="listitem"
+		aria-label={ fmt.Sprintf("%s, %d lessons", spine.Label, spine.Count) }
+	>
+		<span class="book-spine__count">{ fmt.Sprintf("%d", spine.Count) }</span>
+		<span class="book-spine__label">{ spine.Label }</span>
+	</a>
+}
+
+func bookSpineClass(spine BookSpine, activeBook string, index int) string {
+	c := "book-spine book-spine--tone-" + fmt.Sprintf("%d", index%6)
+	if spine.Value == activeBook {
+		c += " book-spine--active"
+	}
+	if spine.Count == 0 {
+		c += " book-spine--empty"
+	}
+	return c
 }
 
 templ lessonsEmptyState(data LessonsData) {
@@ -158,18 +202,18 @@ templ lessonsEmptyState(data LessonsData) {
 			<div class="lessons-empty__icon" aria-hidden="true">
 				<i data-lucide="search-x"></i>
 			</div>
-			<h2 class="lessons-empty__title">No lessons match your search</h2>
+			<h2 class="lessons-empty__title">No lessons match</h2>
 			<p class="lessons-empty__text">
-				Try a different keyword, scripture reference, or clear the Bible book filter to browse the full catalog.
+				Try another keyword or pick a different Bible book from the shelves.
 			</p>
-			<a href="/lessons" class="btn btn--secondary">View all lessons</a>
+			<a href="/lessons" class="btn btn--secondary">Browse all books</a>
 		} else {
 			<div class="lessons-empty__icon" aria-hidden="true">
 				<i data-lucide="book-open"></i>
 			</div>
 			<h2 class="lessons-empty__title">No lessons published yet</h2>
 			<p class="lessons-empty__text">
-				Sermons and study materials will appear here once they are published. Use the search above to find lessons by title, scripture reference, topic, or keyword.
+				Sermons and study materials will appear here once they are published.
 			</p>
 		}
 	</div>
@@ -179,63 +223,30 @@ templ lessonCard(item LessonView) {
 	<li class="lessons-card animate-on-scroll">
 		<article class="lessons-card__inner">
 			<div class="lessons-card__body">
+				if item.ScriptureRef != "" {
+					<p class="lessons-card__badge">{ item.ScriptureRef }</p>
+				}
 				<h2 class="lessons-card__title">
-					<a href={ templ.URL("/downloads/" + item.ID) } class="lessons-card__title-link">{ item.Title }</a>
+					<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__title-link">{ item.Title }</a>
 				</h2>
-				if item.ScriptureRef != "" || item.BibleBookLabel != "" {
+				if item.BibleBookLabel != "" || item.PreachedAtLabel != "" {
 					<p class="lessons-card__meta">
-						if item.ScriptureRef != "" {
-							<span class="lessons-card__scripture">{ item.ScriptureRef }</span>
-						}
 						if item.BibleBookLabel != "" {
-							<span class="lessons-card__book">{ item.BibleBookLabel }</span>
+							<span>{ item.BibleBookLabel }</span>
+						}
+						if item.PreachedAtLabel != "" {
+							<span>{ item.PreachedAtLabel }</span>
 						}
 					</p>
 				}
 				if item.Description != "" {
 					<p class="lessons-card__desc">{ item.Description }</p>
 				}
-				if item.PreachedAtLabel != "" {
-					<p class="lessons-card__date">{ item.PreachedAtLabel }</p>
-				}
 			</div>
-			<a href={ templ.URL("/downloads/" + item.ID) } class="lessons-card__action" aria-label={ "Download " + item.Title }>
-				<i data-lucide="download" aria-hidden="true"></i>
-				<span>Download</span>
+			<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__action" aria-label={ "View " + item.Title }>
+				<i data-lucide="arrow-right" aria-hidden="true"></i>
+				<span>Open</span>
 			</a>
 		</article>
 	</li>
-}
-
-templ lessonsFooter(data LessonsData) {
-	<footer class="site-footer">
-		<div class="container footer__grid footer__grid--compact">
-			<div class="footer__brand">
-				<img src="/static/images/logo.png" alt="" class="footer__logo" width="112" height="112"/>
-				<p class="footer__name">{ data.ChurchName }</p>
-			</div>
-			<nav class="footer__col" aria-label="Quick links">
-				<h4 class="footer__heading">Quick Links</h4>
-				<ul class="footer__links">
-					<li><a href="/">Home</a></li>
-					<li><a href="/#about">About</a></li>
-					<li><a href="/#connect">Connect</a></li>
-					<li><a href="/lessons">Lessons</a></li>
-				</ul>
-			</nav>
-			<div class="footer__col">
-				<h4 class="footer__heading">Location</h4>
-				<address class="footer__address">
-					{ data.Settings.ChurchAddress }
-				</address>
-				if data.ScheduleLine != "" {
-					<h4 class="footer__heading footer__heading--spaced">Service Times</h4>
-					<p class="footer__schedule">{ data.ScheduleLine }</p>
-				}
-			</div>
-		</div>
-		<div class="container footer__bottom">
-			<p class="footer__copy">&copy; { data.ChurchName }. All rights reserved.</p>
-		</div>
-	</footer>
 }

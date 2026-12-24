@@ -14,12 +14,11 @@ templ AnonUploadPassword(errorMsg string, successMsg string, csrfName string, cs
 }
 
 templ anonUploadPasswordBody(errorMsg string, successMsg string, csrfName string, csrfToken string) {
-	<div class="anon-portal">
-		<div class="anon-portal__inner">
-			@anonBrandHeader()
-			<div class="anon-card">
-				<span class="anon-card__step">Step 1 of 2</span>
-				<h2 class="anon-card__title">Contributor access</h2>
+	<div class="anon-kiosk">
+		<div class="anon-kiosk__layout">
+			@anonKioskAside(1, true)
+			<div class="anon-kiosk__card">
+				@anonKioskCardHeader("Contributor access", "")
 				<p class="anon-card__lead">Enter the shared password from your church leader. Submissions are reviewed by staff before anything is published.</p>
 				if errorMsg != "" {
 					<p class="anon-alert anon-alert--error" role="alert" id="anon-error">{ errorMsg }</p>
@@ -53,33 +52,24 @@ templ AnonUploadConfirmation() {
 }
 
 templ anonUploadConfirmationBody() {
-	<div class="anon-portal">
-		<div class="anon-portal__inner">
-			@anonBrandHeader()
-			<div class="anon-card" style="text-align: center;">
+	<div class="anon-kiosk">
+		<div class="anon-kiosk__layout anon-kiosk__layout--center">
+			<div class="anon-kiosk__card anon-kiosk__card--success">
 				<div class="anon-success-icon" aria-hidden="true">✓</div>
 				<h2 class="anon-card__title">Thank you!</h2>
-				<p class="anon-card__lead">Your file was received safely. A church leader will review it and publish approved material when ready.</p>
-				<a href="/anon/upload" class="anon-submit" style="display: inline-block; text-align: center; line-height: 3rem; text-decoration: none;">Upload another file</a>
+				<p class="anon-card__lead">Your file was received safely. Staff will review it before publishing.</p>
+				<a href="/anon/upload" class="anon-submit">Upload another file</a>
 			</div>
 		</div>
 	</div>
 }
 
 templ anonUploadFormBody(errorMsg string, successMsg string, data AnonUploadFormData, csrfName string, csrfToken string) {
-	<div class="anon-portal">
-		<div class="anon-portal__inner">
-			@anonBrandHeader()
-			<div class="anon-card">
-				<span class="anon-card__step">Step 2 of 2</span>
-				<h2 class="anon-card__title">Upload material</h2>
-				<p class="anon-card__lead">Share a sermon outline, study, or presentation. We accept Word, PDF, PowerPoint, or Markdown up to 10&nbsp;MB.</p>
-				<ul class="anon-formats" aria-label="Allowed file types">
-					<li>PDF</li>
-					<li>Word</li>
-					<li>PowerPoint</li>
-					<li>Markdown</li>
-				</ul>
+	<div class="anon-kiosk">
+		<div class="anon-kiosk__layout">
+			@anonKioskAside(2, true)
+			<div class="anon-kiosk__card">
+				@anonKioskCardHeader("Upload material", "Unlocked")
 				if errorMsg != "" {
 					<p class="anon-alert anon-alert--error" role="alert">{ errorMsg }</p>
 				}
@@ -114,8 +104,9 @@ templ anonUploadFormBody(errorMsg string, successMsg string, data AnonUploadForm
 					<div class="anon-field">
 						<label for="file">File <span class="anon-upload__required" aria-hidden="true">*</span></label>
 						<div class="anon-dropzone" id="anon-dropzone" tabindex="0" role="button" aria-label="Choose a file or drag and drop">
+							<p class="anon-dropzone__icon" aria-hidden="true">↑</p>
 							<p class="anon-dropzone__title">Drag &amp; drop your file here</p>
-							<p class="anon-dropzone__meta">or tap to browse · max 10 MB</p>
+							<p class="anon-dropzone__meta">or browse files · max 10 MB</p>
 						</div>
 						<input
 							id="file"
@@ -127,19 +118,60 @@ templ anonUploadFormBody(errorMsg string, successMsg string, data AnonUploadForm
 						/>
 						<p class="anon-file-preview" id="anon-file-preview" aria-live="polite"></p>
 					</div>
-					<button type="submit" class="anon-submit">Submit for review</button>
+					<button type="submit" class="anon-submit">Upload for review</button>
+					<p class="anon-kiosk__caption">Your upload stays private until staff approve it.</p>
 				</form>
 			</div>
 		</div>
 	</div>
 }
 
-templ anonBrandHeader() {
-	<header class="anon-portal__brand">
-		<img src="/static/images/logo.png" alt="Gospel of Grace Baptist Church"/>
-		<h1>Gospel of Grace Baptist Church</h1>
-		<p>Contributor upload portal</p>
-	</header>
+templ anonKioskAside(activeStep int, unlocked bool) {
+	<aside class="anon-kiosk__aside">
+		<div class="anon-kiosk__brand">
+			<img src="/static/images/logo.png" alt=""/>
+			<p>Gospel of Grace Baptist Church</p>
+		</div>
+		<h1 class="anon-kiosk__headline">Share a lesson with the church</h1>
+		<p class="anon-kiosk__trust">Sermon notes, studies, and slides are reviewed by church staff before publishing.</p>
+		<ol class="anon-kiosk__steps" aria-label="Upload progress">
+			<li class={ anonStepClass(1, activeStep) }>
+				<span class="anon-kiosk__step-marker">1</span>
+				Unlock
+			</li>
+			<li class={ anonStepClass(2, activeStep) }>
+				<span class="anon-kiosk__step-marker">2</span>
+				Upload material
+			</li>
+			<li class="anon-kiosk__step is-muted">
+				<span class="anon-kiosk__step-marker">3</span>
+				Staff review
+			</li>
+		</ol>
+		<div class="anon-kiosk__formats" aria-label="Accepted file types">
+			<p>Word · PDF · PowerPoint · Markdown · 10 MB max</p>
+		</div>
+	</aside>
+}
+
+func anonStepClass(step, active int) string {
+	c := "anon-kiosk__step"
+	if step < active {
+		c += " is-done"
+	}
+	if step == active {
+		c += " is-active"
+	}
+	return c
+}
+
+templ anonKioskCardHeader(title string, badge string) {
+	<div class="anon-kiosk__card-head">
+		<h2 class="anon-card__title">{ title }</h2>
+		if badge != "" {
+			<span class="anon-kiosk__badge">{ badge }</span>
+		}
+	</div>
 }
 
 templ AnonUploadLayout(title string, body templ.Component) {
@@ -154,6 +186,7 @@ templ AnonUploadLayout(title string, body templ.Component) {
 			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href="/static/css/landing.css"/>
+			<link rel="stylesheet" href="/static/css/design1.css"/>
 			<link rel="stylesheet" href="/static/css/anon-upload.css"/>
 			<script src="/static/js/anon-upload.js" defer></script>
 		</head>

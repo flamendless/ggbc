@@ -1,10 +1,11 @@
 /* GGBC Landing - Editorial / minimal */
 
 :root {
-  --ggbc-blue: #0038a8;
-  --ggbc-blue-dark: #002878;
-  --ggbc-blue-light: #1a52c4;
-  --ggbc-gold: #d4af37;
+  --ggbc-blue: #09245b;
+  --ggbc-blue-dark: #061a42;
+  --ggbc-blue-light: #0f3278;
+  --ggbc-gold: #c9a23f;
+  --ggbc-olive: #5c6b3a;
   --ggbc-gold-light: #e8c84a;
   --ggbc-white: #ffffff;
   --ggbc-cream: #faf8f4;

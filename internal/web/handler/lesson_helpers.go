@@ -38,6 +38,40 @@ func buildLessonViews(rows []db.TblLesson, tz string) []pages.LessonView {
 	return out
 }
 
+func buildBibleBookShelves(lessons []db.TblLesson) (ot, nt []pages.BookSpine) {
+	counts := make(map[string]int)
+	for _, l := range lessons {
+		book := strings.TrimSpace(l.BibleBook)
+		if book != "" {
+			counts[strings.ToUpper(book)]++
+		}
+	}
+	for _, book := range enums.AllBibleBooks {
+		key := book.String()
+		spine := pages.BookSpine{
+			Value: key,
+			Label: formatBibleBookLabel(key),
+			Count: counts[key],
+		}
+		if book <= enums.BIBLE_BOOK_MALACHI {
+			ot = append(ot, spine)
+		} else {
+			nt = append(nt, spine)
+		}
+	}
+	return ot, nt
+}
+
+func countBooksWithLessons(lessons []db.TblLesson) int {
+	books := make(map[string]struct{})
+	for _, l := range lessons {
+		if b := strings.TrimSpace(l.BibleBook); b != "" {
+			books[strings.ToUpper(b)] = struct{}{}
+		}
+	}
+	return len(books)
+}
+
 func buildBibleBookOptions() []pages.BibleBookOption {
 	out := make([]pages.BibleBookOption, 0, len(enums.AllBibleBooks))
 	for _, book := range enums.AllBibleBooks {
