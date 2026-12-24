@@ -75,7 +75,9 @@ templ homeBody(data HomeData) {
 	@templates.PublicNav(data.ChurchName, templates.PublicNavHome, len(data.Ministries) > 0)
 	@heroSection(data)
 	@serviceTimesStrip(data.ScheduleBar)
-	@lessonOverviewSection(data.LessonOverview)
+	if data.LessonOverview.TotalLessons > 0 {
+		@lessonOverviewSection(data.LessonOverview)
+	}
 	@aboutSection(data)
 	if len(data.Ministries) > 0 {
 		@ministriesSection(data.Ministries)
@@ -167,7 +169,7 @@ templ heroSection(data HomeData) {
 				</p>
 				<div class="hero-peek__track" data-snap-strip>
 					<a href="#about" class="hero-peek__card">
-						<span class="hero-peek__thumb hero-peek__thumb--about"></span>
+						<img src={ FallbackPeekAbout } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
 						<span class="hero-peek__copy">
 							<span class="hero-peek__label">Who we are</span>
 							<span class="hero-peek__hint">Our vision &amp; mission</span>
@@ -175,7 +177,7 @@ templ heroSection(data HomeData) {
 					</a>
 					if len(data.Ministries) > 0 {
 						<a href="#ministries" class="hero-peek__card">
-							<span class="hero-peek__thumb hero-peek__thumb--ministry"></span>
+							<img src={ FallbackPeekMinistry } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
 							<span class="hero-peek__copy">
 								<span class="hero-peek__label">Our ministry</span>
 								<span class="hero-peek__hint">Serve with us</span>
@@ -183,7 +185,7 @@ templ heroSection(data HomeData) {
 						</a>
 					}
 					<a href="/lessons" class="hero-peek__card">
-						<span class="hero-peek__thumb hero-peek__thumb--lessons"></span>
+						<img src={ FallbackPeekLessons } alt="" class="hero-peek__thumb-img" width="76" height="64" loading="lazy"/>
 						<span class="hero-peek__copy">
 							<span class="hero-peek__label">Latest lessons</span>
 							<span class="hero-peek__hint">Search the library</span>
@@ -309,7 +311,7 @@ templ ministryItem(m MinistryView) {
 	<article class="ministry-item animate-on-scroll">
 		<a href="#connect" class="ministry-item__media" tabindex="-1" aria-hidden="true">
 			<img
-				src={ templ.URL(m.ImagePath) }
+				src={ templ.URL(MinistryDisplayImage(m.ImagePath)) }
 				alt={ m.ImageAlt }
 				class="ministry-item__image"
 				width="640"
@@ -349,11 +351,28 @@ templ gallerySection(showcase []ShowcaseView) {
 				</div>
 			</div>
 		} else {
-			<div class="container">
-				<p class="gallery-empty animate-on-scroll">Gallery photos coming soon.</p>
-			</div>
+			@galleryFallbackGrid()
 		}
 	</section>
+}
+
+templ galleryFallbackGrid() {
+	<div class="container gallery-fallback animate-on-scroll">
+		<div class="gallery-fallback__grid">
+			@galleryFallbackCard("Sunday Worship", "Gathering under the Word each Lord's Day", FallbackGalleryWorship)
+			@galleryFallbackCard("Community Fellowship", "Meals, prayer, and life together", FallbackGalleryFellow)
+			@galleryFallbackCard("Gospel Outreach", "Serving General Trias with Christ's love", FallbackGalleryOutreach)
+		</div>
+		<p class="gallery-fallback__note">Church photos can be added anytime from the admin showcase.</p>
+	</div>
+}
+
+templ galleryFallbackCard(title, caption, imagePath string) {
+	<article class="gallery-fallback__card">
+		<img src={ templ.URL(imagePath) } alt="" class="gallery-fallback__art" width="480" height="320" loading="eager"/>
+		<h3 class="gallery-fallback__title">{ title }</h3>
+		<p class="gallery-fallback__caption">{ caption }</p>
+	</article>
 }
 
 templ carouselSlide(alt, caption, imagePath string) {
@@ -381,11 +400,12 @@ templ pastorSection(s SiteSettingsView) {
 			<div class="split-feature animate-on-scroll">
 				<div class="split-feature__media">
 					<img
-						src={ templ.URL(s.PastorImagePath) }
+						src={ templ.URL(PastorDisplayImage(s.PastorImagePath)) }
 						alt={ "Photo of " + s.PastorName }
-						class="split-feature__image"
+						class="split-feature__image split-feature__image--portrait"
 						width="480"
 						height="600"
+						loading="eager"
 					/>
 				</div>
 				<div class="split-feature__content">
@@ -409,14 +429,32 @@ templ getConnectedSection(data HomeData) {
 			@sectionIntro("get connected", "Live as Citizens of the kingdom of heaven", "", "")
 			<div class="connect-layout animate-on-scroll">
 				<div class="connect-layout__feature">
-					<img
-						src={ templ.URL(data.HeroImage) }
-						alt="Welcome to our church community"
-						class="connect-layout__image"
-						width="800"
-						height="600"
-						loading="lazy"
-					/>
+					if IsStockPlaceholder(data.HeroImage) {
+						<div class="connect-welcome-card">
+							<img
+								src={ templ.URL(ConnectWelcomeImage(data.HeroImage)) }
+								alt="Welcome to our church community"
+								class="connect-layout__image connect-layout__image--welcome"
+								width="800"
+								height="600"
+								loading="eager"
+							/>
+							if data.Settings.YouTubeURL != "" {
+								<a href={ templ.URL(data.Settings.YouTubeURL) } class="connect-welcome-card__play" target="_blank" rel="noopener noreferrer" aria-label="Watch a sermon on YouTube">
+									<i data-lucide="play" aria-hidden="true"></i>
+								</a>
+							}
+						</div>
+					} else {
+						<img
+							src={ templ.URL(data.HeroImage) }
+							alt="Welcome to our church community"
+							class="connect-layout__image"
+							width="800"
+							height="600"
+							loading="lazy"
+						/>
+					}
 					<a href="#connect" class="text-link connect-layout__cta">Learn More</a>
 				</div>
 				<div class="connect-layout__panel">
@@ -433,9 +471,10 @@ templ getConnectedSection(data HomeData) {
 								title="Church location on Google Maps"
 							></iframe>
 						} else {
-							<div class="connect-layout__map-empty">
-								<p>Map coming soon</p>
-							</div>
+							<a href={ templ.URL(GoogleMapsLink(data.Settings.ChurchAddress)) } class="connect-map-fallback" target="_blank" rel="noopener noreferrer">
+								<img src={ FallbackConnectMap } alt="Map showing Metropolis Greens, General Trias, Cavite" class="connect-map-fallback__img" width="640" height="400" loading="lazy"/>
+								<span class="connect-map-fallback__link">Open in Google Maps</span>
+							</a>
 						}
 					</div>
 					<dl class="info-list">

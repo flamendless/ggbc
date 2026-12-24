@@ -261,34 +261,14 @@
   border: 1px solid rgba(255, 255, 255, 0.65);
 }
 
-.hero-peek__thumb {
+.hero-peek__thumb-img {
   display: block;
   width: 76px;
   height: 64px;
   border-radius: 0.55rem;
-  background: linear-gradient(145deg, #0f3278, #09245b) center/cover no-repeat;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15);
-}
-
-.hero-peek__thumb--about {
-  background:
-    linear-gradient(0deg, rgba(9, 36, 91, 0.2), rgba(9, 36, 91, 0.2)),
-    url("/static/images/hero-placeholder.svg") center/cover no-repeat,
-    linear-gradient(145deg, #0f3278, #09245b);
-}
-
-.hero-peek__thumb--ministry {
-  background:
-    linear-gradient(0deg, rgba(9, 36, 91, 0.15), rgba(9, 36, 91, 0.15)),
-    url("/static/images/gallery-placeholder.svg") center/cover no-repeat,
-    linear-gradient(145deg, #1a4a8c, #09245b);
-}
-
-.hero-peek__thumb--lessons {
-  background:
-    linear-gradient(0deg, rgba(9, 36, 91, 0.15), rgba(9, 36, 91, 0.15)),
-    url("/static/images/hero-placeholder.svg") center/cover no-repeat,
-    linear-gradient(145deg, #c9a23f, #8b6914);
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(9, 36, 91, 0.1);
 }
 
 .hero-peek__copy {
@@ -805,4 +785,118 @@
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
+}
+
+/* Homepage illustrated fallbacks */
+.gallery-fallback {
+  padding-bottom: 2.5rem;
+}
+
+.gallery-fallback__grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.gallery-fallback__card {
+  background: #fff;
+  border: 1px solid var(--ggbc-border-warm);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(9, 36, 91, 0.06);
+}
+
+.gallery-fallback__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.gallery-fallback__title {
+  margin: 0.85rem 1rem 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  color: var(--ggbc-navy);
+}
+
+.gallery-fallback__caption {
+  margin: 0 1rem 1rem;
+  font-size: 0.9rem;
+  color: var(--ggbc-text-muted);
+}
+
+.gallery-fallback__note {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ggbc-text-muted);
+}
+
+.ministry-item__image,
+.split-feature__image--portrait,
+.connect-layout__image--welcome {
+  object-fit: cover;
+  background: var(--ggbc-cream);
+}
+
+.connect-welcome-card {
+  position: relative;
+  border-radius: 0.65rem;
+  overflow: hidden;
+}
+
+.connect-welcome-card__play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 36, 91, 0.12);
+  color: var(--ggbc-navy);
+  transition: background 0.2s ease;
+}
+
+.connect-welcome-card__play:hover {
+  background: rgba(9, 36, 91, 0.22);
+}
+
+.connect-welcome-card__play svg {
+  width: 3rem;
+  height: 3rem;
+  padding: 0.85rem;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px rgba(9, 36, 91, 0.2);
+}
+
+.connect-map-fallback {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: var(--ggbc-cream);
+}
+
+.connect-map-fallback__img {
+  width: 100%;
+  height: auto;
+  flex: 1;
+  object-fit: cover;
+  min-height: 200px;
+}
+
+.connect-map-fallback__link {
+  display: block;
+  padding: 0.65rem 1rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--ggbc-navy);
+  background: #fff;
+  border-top: 1px solid var(--ggbc-border-warm);
 }

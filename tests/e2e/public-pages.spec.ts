@@ -24,6 +24,42 @@ test("home loads with story hero", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/All are welcome at His kingdom/i);
 });
 
+async function expectFallbackImageLoaded(page: import("@playwright/test").Page, selector: string) {
+  const img = page.locator(selector).first();
+  await img.scrollIntoViewIfNeeded();
+  await expect(img, selector).toBeVisible();
+  await page.waitForFunction(
+    (sel) => {
+      const el = document.querySelector(sel) as HTMLImageElement | null;
+      return Boolean(el && el.complete && el.naturalWidth > 0);
+    },
+    selector,
+    { timeout: 10_000 },
+  );
+}
+
+test("homepage fallback illustrations load", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+
+  const fallbackSelectors = [
+    'img[src="/static/img/fallbacks/peek-who-we-are.svg"]',
+    'img[src="/static/img/fallbacks/peek-ministry.svg"]',
+    'img[src="/static/img/fallbacks/peek-lessons.svg"]',
+    'img[src="/static/img/fallbacks/ministry-fellowship.svg"]',
+    'img[src="/static/img/fallbacks/gallery-sunday-worship.svg"]',
+    'img[src="/static/img/fallbacks/pastor-portrait.svg"]',
+    'img[src="/static/img/fallbacks/connect-welcome.svg"]',
+  ];
+
+  for (const sel of fallbackSelectors) {
+    await expectFallbackImageLoaded(page, sel);
+  }
+
+  await expect(page.locator(".hero-stats")).toHaveCount(0);
+  await expect(page.locator(".gallery-fallback__grid")).toBeVisible();
+});
+
 test("homepage sections are visible and populated", async ({ page }) => {
   await page.goto("/");
   await page.waitForLoadState("networkidle");
