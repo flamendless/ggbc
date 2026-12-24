@@ -2,7 +2,9 @@ package handler
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/flamendless/ggbc/internal/db"
@@ -147,4 +149,70 @@ func calendarEventView(ev db.TblCalendarEvent, loc *time.Location) pages.Calenda
 		Location:    ev.Location,
 		Description: desc,
 	}
+}
+
+func buildCalendarAgenda(events []db.TblCalendarEvent, loc *time.Location, now time.Time) []pages.CalendarAgendaItem {
+	sorted := append([]db.TblCalendarEvent(nil), events...)
+	sort.Slice(sorted, func(i, j int) bool {
+		return sorted[i].StartsAt.Before(sorted[j].StartsAt)
+	})
+
+	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	items := make([]pages.CalendarAgendaItem, 0, len(sorted))
+	var lastSection string
+
+	for _, ev := range sorted {
+		start := ev.StartsAt.In(loc)
+		if start.Before(dayStart) {
+			continue
+		}
+		section := agendaSectionLabel(start, now, loc)
+		if section != lastSection {
+			items = append(items, pages.CalendarAgendaItem{Section: section})
+			lastSection = section
+		}
+		view := calendarEventView(ev, loc)
+		filter := eventFilterClass(ev.Title, ev.Description)
+		items = append(items, pages.CalendarAgendaItem{
+			MonthAbbrev: start.Format("Jan"),
+			DayNum:      start.Day(),
+			Title:       view.Title,
+			Category:    filterCategoryLabel(filter),
+			TimeLabel:   view.TimeLabel,
+			Location:    view.Location,
+			Description: view.Description,
+			FilterClass: filter,
+		})
+	}
+	return items
+}
+
+func agendaSectionLabel(eventDay, now time.Time, loc *time.Location) string {
+	nowDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
+	weekEnd := nowDay.AddDate(0, 0, 7)
+	if !eventDay.Before(nowDay) && eventDay.Before(weekEnd) {
+		return "This week"
+	}
+	return eventDay.Format("January 2006")
+}
+
+func eventFilterClass(title, description string) string {
+	s := strings.ToLower(title + " " + description)
+	switch {
+	case strings.Contains(s, "youth"):
+		return "youth"
+	case strings.Contains(s, "outreach"), strings.Contains(s, "mission"):
+		return "outreach"
+	case strings.Contains(s, "fellowship"), strings.Contains(s, "potluck"), strings.Contains(s, "picnic"):
+		return "fellowship"
+	default:
+		return "worship"
+	}
+}
+
+func filterCategoryLabel(filter string) string {
+	if filter == "" {
+		return ""
+	}
+	return strings.ToUpper(filter[:1]) + filter[1:]
 }

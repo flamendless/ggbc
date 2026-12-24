@@ -1,0 +1,137 @@
+package pages
+
+import (
+	"fmt"
+
+	"github.com/flamendless/ggbc/web/templates"
+)
+
+type LessonDetailRelated struct {
+	ID           string
+	Title        string
+	ScriptureRef string
+}
+
+type LessonDetailData struct {
+	ChurchName      string
+	ScheduleLine    string
+	Settings        SiteSettingsView
+	ID              string
+	Title           string
+	Description     string
+	ScriptureRef    string
+	BibleBookLabel  string
+	PreachedAtLabel string
+	SeriesTitle     string
+	FileLabel       string
+	FileSizeLabel   string
+	IsGDrive        bool
+	GDriveURL       string
+	DownloadHref    string
+	Related         []LessonDetailRelated
+}
+
+templ LessonDetail(data LessonDetailData) {
+	@templates.LandingLayout("Lesson — "+data.Title, lessonDetailBody(data))
+}
+
+templ lessonDetailBody(data LessonDetailData) {
+	@templates.PublicScheduleBar(data.ScheduleLine)
+	@templates.PublicNav(data.ChurchName, templates.PublicNavLessons, false)
+	<main class="lesson-detail-page">
+		<div class="container lesson-detail">
+			<nav class="lesson-detail__crumbs" aria-label="Breadcrumb">
+				<a href="/lessons">Lessons</a>
+				<span aria-hidden="true">›</span>
+				if data.BibleBookLabel != "" {
+					<span>{ data.BibleBookLabel }</span>
+					<span aria-hidden="true">›</span>
+				}
+				<span aria-current="page">{ data.Title }</span>
+			</nav>
+			<div class="lesson-detail__hero">
+				<div class="lesson-detail__cover" aria-hidden="true">
+					<img src="/static/images/logo.png" alt="" width="48" height="48"/>
+					<p class="lesson-detail__cover-label">GGBC · Sermon notes</p>
+					<p class="lesson-detail__cover-title">{ data.Title }</p>
+					if data.ScriptureRef != "" {
+						<p class="lesson-detail__cover-ref">{ data.ScriptureRef }</p>
+					}
+					if data.FileLabel != "" {
+						<p class="lesson-detail__cover-meta">{ data.FileLabel } · { data.FileSizeLabel }</p>
+					}
+				</div>
+				<div class="lesson-detail__main">
+					if data.ScriptureRef != "" {
+						<p class="lesson-detail__badge">{ data.ScriptureRef }</p>
+					}
+					<h1 class="lesson-detail__title">{ data.Title }</h1>
+					<p class="lesson-detail__byline">
+						<span class="lesson-detail__avatar" aria-hidden="true">
+							<i data-lucide="user"></i>
+						</span>
+						<span>
+							if data.PreachedAtLabel != "" {
+								{ "Sunday sermon · " + data.PreachedAtLabel }
+							} else {
+								Sunday sermon
+							}
+						</span>
+					</p>
+					if data.SeriesTitle != "" {
+						<p class="lesson-detail__series">Series: { data.SeriesTitle }</p>
+					}
+					if data.Description != "" {
+						<p class="lesson-detail__desc">{ data.Description }</p>
+					}
+					<div class="lesson-detail__actions">
+						<a href={ templ.URL(data.DownloadHref) } class="btn btn--primary lesson-detail__download">
+							if data.IsGDrive {
+								<i data-lucide="external-link" aria-hidden="true"></i>
+								Continue to Google Drive
+							} else {
+								<i data-lucide="download" aria-hidden="true"></i>
+								Download file
+							}
+						</a>
+						<button type="button" class="btn btn--ghost lesson-detail__copy" data-copy-link={ fullLessonURL(data.ID) }>
+							<i data-lucide="link" aria-hidden="true"></i>
+							Copy link
+						</button>
+					</div>
+				</div>
+			</div>
+			if len(data.Related) > 0 {
+				<section class="lesson-detail__related" aria-labelledby="related-lessons-heading">
+					<p class="section__eyebrow" id="related-lessons-heading">More from this series</p>
+					<ul class="lesson-detail__related-grid">
+						for _, rel := range data.Related {
+							<li>
+								<a href={ templ.URL("/lessons/" + rel.ID) } class="lesson-related-card">
+									<h3>{ rel.Title }</h3>
+									if rel.ScriptureRef != "" {
+										<p>{ rel.ScriptureRef }</p>
+									}
+								</a>
+							</li>
+						}
+					</ul>
+				</section>
+			}
+		</div>
+	</main>
+	@templates.PublicFooter(lessonDetailFooter(data))
+}
+
+func fullLessonURL(id string) string {
+	return fmt.Sprintf("/lessons/%s", id)
+}
+
+func lessonDetailFooter(data LessonDetailData) templates.PublicFooterData {
+	return templates.PublicFooterData{
+		ChurchName:   data.ChurchName,
+		Address:      data.Settings.ChurchAddress,
+		ScheduleLine: data.ScheduleLine,
+		ShowAdminLink: false,
+	}
+}

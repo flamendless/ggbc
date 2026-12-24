@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none" role="img">
+  <rect width="640" height="400" fill="#FAF8F4"/>
+  <rect x="1" y="1" width="638" height="398" rx="8" fill="#E8DFC8" stroke="#C9A23F" stroke-width="2" opacity="0.6"/>
+  <path d="M80 120h200v8H80zM80 200h280v6H80zM120 80v240M280 60v280M420 100v220" stroke="#09245B" stroke-width="3" stroke-linecap="round" opacity="0.12"/>
+  <path d="M160 280c40-60 100-90 160-90s120 30 160 90" fill="#5C6B3A" opacity="0.35"/>
+  <path d="M120 300c50-20 110-30 200-30s150 10 200 30" fill="#5C6B3A" opacity="0.5"/>
+  <circle cx="320" cy="188" r="28" fill="#09245B" opacity="0.2"/>
+  <path d="M320 140c-24 0-44 20-44 44 0 33 44 76 44 76s44-43 44-76c0-24-20-44-44-44z" fill="#09245B"/>
+  <circle cx="320" cy="184" r="14" fill="#C9A23F"/>
+  <text x="320" y="348" text-anchor="middle" font-family="Source Sans 3, system-ui, sans-serif" font-size="13" font-weight="600" fill="#09245B">Metropolis Greens · General Trias</text>
+  <text x="320" y="368" text-anchor="middle" font-family="Source Sans 3, system-ui, sans-serif" font-size="11" fill="#09245B" opacity="0.65">Brgy. Manggahan, Cavite</text>
+</svg>
