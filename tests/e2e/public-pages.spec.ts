@@ -21,7 +21,34 @@ test.afterEach(() => {
 test("home loads with story hero", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".hero--story")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/All are welcome at His kingdom/i);
+});
+
+test("homepage sections are visible and populated", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+
+  const checks: { selector: string; minChars?: number }[] = [
+    { selector: ".service-times", minChars: 5 },
+    { selector: "#about", minChars: 40 },
+    { selector: "#gallery", minChars: 5 },
+    { selector: "#pastor", minChars: 20 },
+    { selector: "#connect", minChars: 10 },
+  ];
+
+  const ministries = page.locator("#ministries");
+  if ((await ministries.count()) > 0) {
+    checks.splice(2, 0, { selector: "#ministries", minChars: 20 });
+  }
+
+  for (const { selector, minChars = 10 } of checks) {
+    const el = page.locator(selector).first();
+    await expect(el, `missing ${selector}`).toBeVisible();
+    const opacity = await el.evaluate((node) => parseFloat(getComputedStyle(node).opacity));
+    expect(opacity, `opacity for ${selector}`).toBeGreaterThanOrEqual(0.99);
+    const text = (await el.innerText()).replace(/\s+/g, " ").trim();
+    expect(text.length, `text length for ${selector}`).toBeGreaterThanOrEqual(minChars);
+  }
 });
 
 test("lessons library shelf", async ({ page }) => {

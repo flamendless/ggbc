@@ -109,27 +109,24 @@ templ heroSection(data HomeData) {
 		</div>
 		<div class="container hero__content hero__content--story">
 			<div class="hero__intro">
-				if data.Settings.MainVerseRef != "" {
-					<p class="hero__eyebrow animate-fade-up">{ data.Settings.MainVerseRef }</p>
-				} else {
-					<p class="hero__eyebrow animate-fade-up">Ambient worship · muted</p>
-				}
-				<h1 class="hero__title animate-fade-up animate-delay-1">
-					if data.Settings.MainVerse != "" {
-						{ data.Settings.MainVerse }
-					} else {
-						All are welcome at His kingdom
-					}
-				</h1>
+				<p class="hero__eyebrow animate-fade-up">Gather under Christ the King, worship the Risen King</p>
+				<h1 class="hero__title animate-fade-up animate-delay-1">All are welcome at His kingdom</h1>
 				<p class="hero__lead animate-fade-up animate-delay-2">
 					By grace through faith in Jesus, we worship God, grow in His Word, and serve as ambassadors of His eternal kingdom.
 				</p>
 				<div class="hero__ctas animate-fade-up animate-delay-2">
 					<a href="#connect" class="btn btn--primary">Plan your visit →</a>
-					<a href="/lessons" class="btn btn--ghost">
-						<i data-lucide="play" aria-hidden="true"></i>
-						Browse lessons
-					</a>
+					if data.Settings.YouTubeURL != "" {
+						<a href={ templ.URL(data.Settings.YouTubeURL) } class="btn btn--ghost" target="_blank" rel="noopener noreferrer">
+							<i data-lucide="play" aria-hidden="true"></i>
+							Watch a sermon
+						</a>
+					} else {
+						<a href="/lessons" class="btn btn--ghost">
+							<i data-lucide="play" aria-hidden="true"></i>
+							Browse lessons
+						</a>
+					}
 				</div>
 				<div class="hero-search animate-fade-up animate-delay-3">
 					<form class="hero-search__form" method="get" action="/lessons" role="search">
@@ -163,26 +160,37 @@ templ heroSection(data HomeData) {
 			</nav>
 		</div>
 		<div class="hero-peek" aria-label="Quick links">
-			<div class="hero-peek__track" data-snap-strip>
-				<a href="#about" class="hero-peek__card">
-					<span class="hero-peek__label">Who we are</span>
-					<span class="hero-peek__hint">Our vision &amp; mission</span>
-				</a>
-				if len(data.Ministries) > 0 {
-					<a href="#ministries" class="hero-peek__card">
-						<span class="hero-peek__label">Our ministry</span>
-						<span class="hero-peek__hint">Serve with us</span>
+			<div class="container hero-peek__inner">
+				<p class="hero-scroll-hint">
+					<span>Scroll the story</span>
+					<i data-lucide="chevron-right" aria-hidden="true"></i>
+				</p>
+				<div class="hero-peek__track" data-snap-strip>
+					<a href="#about" class="hero-peek__card">
+						<span class="hero-peek__thumb hero-peek__thumb--about"></span>
+						<span class="hero-peek__copy">
+							<span class="hero-peek__label">Who we are</span>
+							<span class="hero-peek__hint">Our vision &amp; mission</span>
+						</span>
 					</a>
-				}
-				<a href="/lessons" class="hero-peek__card">
-					<span class="hero-peek__label">Latest lessons</span>
-					<span class="hero-peek__hint">Search the library</span>
-				</a>
+					if len(data.Ministries) > 0 {
+						<a href="#ministries" class="hero-peek__card">
+							<span class="hero-peek__thumb hero-peek__thumb--ministry"></span>
+							<span class="hero-peek__copy">
+								<span class="hero-peek__label">Our ministry</span>
+								<span class="hero-peek__hint">Serve with us</span>
+							</span>
+						</a>
+					}
+					<a href="/lessons" class="hero-peek__card">
+						<span class="hero-peek__thumb hero-peek__thumb--lessons"></span>
+						<span class="hero-peek__copy">
+							<span class="hero-peek__label">Latest lessons</span>
+							<span class="hero-peek__hint">Search the library</span>
+						</span>
+					</a>
+				</div>
 			</div>
-			<p class="hero-scroll-hint">
-				<span>Scroll the story</span>
-				<i data-lucide="chevron-down" aria-hidden="true"></i>
-			</p>
 		</div>
 	</section>
 }
@@ -252,7 +260,7 @@ func formatStatNumber(n int) string {
 templ aboutSection(data HomeData) {
 	<section class="section section--white" id="about">
 		<div class="container">
-			@sectionIntro("the kingdom we proclaim", "Our vision, mission, and goals", "", "")
+			@sectionIntro("About us", "A gospel-centered family in General Trias", "We exist to worship Christ, teach His Word faithfully, and love our neighbors in General Trias and beyond.", "")
 			<div class="editorial-columns">
 				@aboutColumn(data.Vision.Title, data.Vision.BodyHTML, "animate-delay-0")
 				@aboutColumn(data.Mission.Title, data.Mission.BodyHTML, "animate-delay-1")
