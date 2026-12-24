@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -14,6 +15,16 @@ import (
 	"github.com/flamendless/ggbc/web/templates/pages"
 )
 
+func (p *Pages) calendarEventItems(ctx context.Context) []pages.CalendarEventItem {
+	rows, _ := p.deps.CalendarEvents.List(ctx)
+	tz := p.deps.Cfg.DefaultTimezone
+	items := make([]pages.CalendarEventItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, calendarEventListItem(row, tz))
+	}
+	return items
+}
+
 func (p *Pages) AdminCalendarEvents(w http.ResponseWriter, r *http.Request) {
 	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
@@ -25,14 +36,12 @@ func (p *Pages) AdminCalendarEvents(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, constants.RouteAdmin, http.StatusSeeOther)
 		return
 	}
-	tz := p.deps.Cfg.DefaultTimezone
-	items := make([]pages.CalendarEventItem, 0, len(rows))
-	for _, row := range rows {
-		items = append(items, calendarEventListItem(row, tz))
-	}
+	_ = rows
+	items := p.calendarEventItems(r.Context())
+	panel := pages.CalendarImportPanel{CanImport: true}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	csrfName, csrfToken := csrfToken(r)
-	_ = pages.AdminCalendarEvents(items, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminCalendarEvents(items, panel, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminCalendarEventNew(w http.ResponseWriter, r *http.Request) {

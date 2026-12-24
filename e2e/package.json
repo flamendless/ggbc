@@ -1,0 +1,11 @@
+{
+  "name": "ggbc-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:admin": "playwright test tests/admin.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

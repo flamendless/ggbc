@@ -1,0 +1,710 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/flamendless/ggbc/web/templates"
+	"github.com/flamendless/ggbc/web/templates/admin"
+)
+
+type DashboardData struct {
+	Greeting           string
+	DateLabel          string
+	PublishedCount     int
+	DraftCount         int
+	AnonDraftCount     int
+	DownloadWeekCount  int
+	DownloadWeekTrend  string
+	UpcomingEvents     int
+	WeekDownloads      []DayDownloadStat
+	AttentionItems     []AttentionItem
+	TopLessons         []TopLessonStat
+	AuditHighlights    []AuditHighlightItem
+	UpcomingEventCards []DashboardEventCard
+	CanManageLessons   bool
+}
+
+type DayDownloadStat struct {
+	Label  string
+	Count  int
+	BarPct int
+}
+
+type AttentionItem struct {
+	Count int
+	Label string
+	Href  string
+}
+
+type TopLessonStat struct {
+	Title  string
+	Count  int
+	BarPct int
+}
+
+type AuditHighlightItem struct {
+	Who, Action, Detail, TimeLabel, Module string
+}
+
+type DashboardEventCard struct {
+	Title, When string
+}
+
+type LessonsKanbanData struct {
+	View      string
+	Query     string
+	Draft     []LessonKanbanCard
+	Review    []LessonKanbanCard
+	Published []LessonKanbanCard
+	Archived  []LessonKanbanCard
+	CanManage bool
+}
+
+type LessonKanbanCard struct {
+	ID, Title, Status, ScriptureRef, Slug string
+	Anonymous                           bool
+}
+
+type ContentEditorData struct {
+	Key, Title, Body, Status, UpdatedBy, UpdatedAt, PreviewHTML string
+	CanEdit                                                   bool
+}
+
+type AdminUsersData struct {
+	Users      []UserItem
+	Pending    []PendingInviteItem
+	InviteLink string
+	CanInvite  bool
+}
+
+type PendingInviteItem struct {
+	Email, UserType, ExpiresLabel string
+}
+
+type AuditPageData struct {
+	Items        []AuditTimelineItem
+	Query        string
+	ModuleFilter string
+}
+
+type AuditTimelineItem struct {
+	Module, Activity, Detail, Actor, TimeLabel, DateGroup string
+}
+
+type DownloadAnalyticsData struct {
+	TotalDownloads int
+	MonthDownloads int
+	UniqueFiles    int
+	DailyChart     []DayDownloadStat
+	TopLessons     []TopLessonStat
+}
+
+type CalendarImportPanel struct {
+	CanImport    bool
+	StagedEvents []CalendarImportRow
+}
+
+type CalendarImportRow struct {
+	Index                           int
+	Title, When, Status             string
+	Selected                        bool
+	StartISO, EndISO, Location, Body string
+	AllDay                          bool
+}
+
+type ScheduleGridData struct {
+	Items []ScheduleGridItem
+}
+
+type ScheduleGridItem struct {
+	ID, Name, Day string
+	StartMin      int
+	EndMin        int
+	ColorClass    string
+}
+
+templ AdminDashboard(data DashboardData, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Dashboard", "dashboard", navVisible, toastMsg, successMsg, adminDashboardBody(data))
+}
+
+templ adminDashboardBody(data DashboardData) {
+	<header class="page-header page-header--command">
+		<div>
+			<h1 class="page-header__title">Dashboard</h1>
+			<p class="page-header__desc">{ data.Greeting }, Pastor — { data.DateLabel }</p>
+		</div>
+		<div class="page-header__actions">
+			if data.CanManageLessons {
+				<a class="btn btn--primary" href="/admin/lessons/new">
+					<i data-lucide="plus"></i>
+					New lesson
+				</a>
+			}
+		</div>
+	</header>
+	<div class="stats-grid stats-grid--4">
+		<div class="kpi-card">
+			<p class="kpi-card__label">Published</p>
+			<p class="kpi-card__value">{ strconv.Itoa(data.PublishedCount) }</p>
+		</div>
+		<div class="kpi-card">
+			<p class="kpi-card__label">Drafts</p>
+			<p class="kpi-card__value">{ strconv.Itoa(data.DraftCount) }</p>
+			if data.AnonDraftCount > 0 {
+				<p class="kpi-card__meta">{ strconv.Itoa(data.AnonDraftCount) } anon</p>
+			}
+		</div>
+		<div class="kpi-card">
+			<p class="kpi-card__label">Downloads</p>
+			<p class="kpi-card__value">{ strconv.Itoa(data.DownloadWeekCount) }</p>
+			if data.DownloadWeekTrend != "" {
+				<span class="badge badge--success">{ data.DownloadWeekTrend }</span>
+			}
+		</div>
+		<div class="kpi-card">
+			<p class="kpi-card__label">Events</p>
+			<p class="kpi-card__value">{ strconv.Itoa(data.UpcomingEvents) }</p>
+			<p class="kpi-card__meta">next 30d</p>
+		</div>
+	</div>
+	<div class="dashboard-grid">
+		<div class="card">
+			<div class="card__header">Downloads this week</div>
+			<div class="card__body">
+				<div class="bar-chart" role="img" aria-label="Downloads per day">
+					for _, d := range data.WeekDownloads {
+						<div class="bar-chart__col">
+							<div class="bar-chart__bar" style={ "height:" + strconv.Itoa(d.BarPct) + "%" }></div>
+							<span class="bar-chart__label">{ d.Label }</span>
+						</div>
+					}
+				</div>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card__header">Needs attention</div>
+			<div class="card__body">
+				if len(data.AttentionItems) == 0 {
+					<p class="text-muted">You're all caught up.</p>
+				} else {
+					<ul class="attention-list">
+						for _, item := range data.AttentionItems {
+							<li>
+								<a href={ templ.URL(item.Href) }>
+									<strong>{ strconv.Itoa(item.Count) }</strong> { item.Label }
+								</a>
+							</li>
+						}
+					</ul>
+				}
+			</div>
+		</div>
+	</div>
+	<div class="dashboard-grid dashboard-grid--3">
+		<div class="card">
+			<div class="card__header card__header--split">
+				<span>Top lessons</span>
+				<a href="/admin/downloads">View all</a>
+			</div>
+			<div class="card__body">
+				@horizontalBars(data.TopLessons)
+			</div>
+		</div>
+		<div class="card card--span-2">
+			<div class="card__header">Audit highlights</div>
+			<div class="card__body">
+				<ul class="mini-timeline">
+					for _, a := range data.AuditHighlights {
+						<li>
+							<span class="mini-timeline__time">{ a.TimeLabel }</span>
+							<strong>{ a.Who }</strong> { a.Action }
+							<span class="text-muted">{ a.Detail }</span>
+						</li>
+					}
+				</ul>
+			</div>
+		</div>
+	</div>
+	if len(data.UpcomingEventCards) > 0 {
+		<div class="event-strip">
+			for _, ev := range data.UpcomingEventCards {
+				<div class="event-strip__card">
+					<strong>{ ev.Title }</strong>
+					<span>{ ev.When }</span>
+				</div>
+			}
+		</div>
+	}
+}
+
+templ horizontalBars(items []TopLessonStat) {
+	if len(items) == 0 {
+		<p class="text-muted">No download data yet.</p>
+	} else {
+		<ul class="h-bars">
+			for _, item := range items {
+				<li>
+					<div class="h-bars__row">
+						<span class="h-bars__title">{ item.Title }</span>
+						<span class="h-bars__count">{ strconv.Itoa(item.Count) }</span>
+					</div>
+					<div class="h-bars__track"><div class="h-bars__fill" style={ "width:" + strconv.Itoa(item.BarPct) + "%" }></div></div>
+				</li>
+			}
+		</ul>
+	}
+}
+
+templ AdminLessons(tableItems []LessonItem, kanban LessonsKanbanData, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Lessons", "lessons", navVisible, toastMsg, successMsg, adminLessonsBody(tableItems, kanban, csrfName, csrfToken))
+}
+
+templ adminLessonsBody(tableItems []LessonItem, kanban LessonsKanbanData, csrfName string, csrfToken string) {
+	@admin.PageHeader("Lessons", "Drag cards between columns or use the list view to change status.") {
+		<div class="btn-group">
+			<a class={ viewToggleClass("kanban", kanban.View) } href="/admin/lessons?view=kanban">Kanban</a>
+			<a class={ viewToggleClass("list", kanban.View) } href="/admin/lessons?view=list">List</a>
+		</div>
+		<a class="btn btn--primary" href="/admin/lessons/new">
+			<i data-lucide="plus"></i> New lesson
+		</a>
+	}
+	<form class="toolbar" method="get" action="/admin/lessons">
+		<input type="hidden" name="view" value={ kanban.View }/>
+		<div class="search-field">
+			<i data-lucide="search"></i>
+			<input type="search" name="q" value={ kanban.Query } placeholder="Search lessons…"/>
+		</div>
+		if kanban.Review != nil && len(kanban.Review) > 0 {
+			<span class="badge badge--warning">{ strconv.Itoa(len(kanban.Review)) } anonymous</span>
+		}
+	</form>
+	if kanban.View == "list" {
+		<div class="card">
+			<div class="table-scroll">
+				<table class="data-table">
+					<thead><tr><th>Title</th><th>Status</th><th>Slug</th></tr></thead>
+					<tbody>
+						for _, item := range tableItems {
+							<tr>
+								<td>{ item.Title }</td>
+								<td>@admin.StatusBadge(item.Status)</td>
+								<td><code>{ item.Slug }</code></td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	} else {
+		<div class="kanban">
+			@kanbanColumn("Draft", len(kanban.Draft), kanban.Draft, "PUBLISHED", kanban.CanManage, csrfName, csrfToken)
+			@kanbanColumn("Under Review", len(kanban.Review), kanban.Review, "PUBLISHED", kanban.CanManage, csrfName, csrfToken)
+			@kanbanColumn("Published", len(kanban.Published), kanban.Published, "ARCHIVED", kanban.CanManage, csrfName, csrfToken)
+		</div>
+	}
+}
+
+func viewToggleClass(want, current string) string {
+	if want == current {
+		return "btn btn--secondary btn--sm is-active"
+	}
+	return "btn btn--ghost btn--sm"
+}
+
+templ kanbanColumn(title string, count int, cards []LessonKanbanCard, nextStatus string, canManage bool, csrfName, csrfToken string) {
+	<div class="kanban__col">
+		<div class="kanban__col-header"><span>{ title }</span><span class="badge badge--muted">{ strconv.Itoa(count) }</span></div>
+		for _, c := range cards {
+			<div class="kanban__card">
+				<strong>{ c.Title }</strong>
+				if c.ScriptureRef != "" {
+					<p class="text-muted">{ c.ScriptureRef }</p>
+				}
+				if c.Anonymous {
+					<span class="badge badge--warning">Anon</span>
+				}
+				if canManage && nextStatus != "" {
+					<form method="post" action={ templ.URL("/admin/lessons/" + c.ID + "/status") } class="kanban__card-actions">
+						@templates.CSRFField(csrfName, csrfToken)
+						<input type="hidden" name="status" value={ nextStatus }/>
+						<button type="submit" class="btn btn--ghost btn--sm">Move →</button>
+					</form>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ AdminContent(items []ContentItem, editor ContentEditorData, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Content", "content", navVisible, toastMsg, successMsg, adminContentBody(items, editor, csrfName, csrfToken))
+}
+
+templ adminContentBody(items []ContentItem, editor ContentEditorData, csrfName string, csrfToken string) {
+	@admin.PageHeader("Content", "Inline CMS — edit page sections with live preview.") {
+		if editor.CanEdit {
+			<form method="post" action="/admin/content/publish" class="inline-actions">
+				@templates.CSRFField(csrfName, csrfToken)
+				<input type="hidden" name="key" value={ editor.Key }/>
+				<button type="submit" class="btn btn--primary">Publish</button>
+			</form>
+		}
+	}
+	<div class="cms-layout">
+		<nav class="cms-nav">
+			<p class="cms-nav__label">Page sections</p>
+			for _, item := range items {
+				<a class={ cmsNavClass(item.Key, editor.Key) } href={ templ.URL("/admin/content?key=" + item.Key) }>
+					<strong>{ item.Title }</strong>
+					<code>{ item.Key }</code>
+					@admin.StatusBadge(item.Status)
+				</a>
+			}
+		</nav>
+		<div class="cms-editor">
+			if editor.Key == "" {
+				<p class="text-muted">Select a section to edit.</p>
+			} else if editor.CanEdit {
+				<form method="post" action="/admin/content/save" class="card">
+					<div class="card__body">
+						@templates.CSRFField(csrfName, csrfToken)
+						<input type="hidden" name="key" value={ editor.Key }/>
+						<div class="form-field">
+							<label for="title">Title</label>
+							<input id="title" name="title" value={ editor.Title }/>
+						</div>
+						<div class="form-field">
+							<label for="body">Body (HTML)</label>
+							<textarea id="body" name="body" rows="10">{ editor.Body }</textarea>
+						</div>
+						<div class="form-actions">
+							<button type="submit" class="btn btn--secondary">Save draft</button>
+						</div>
+					</div>
+				</form>
+				<div class="card cms-preview">
+					<div class="card__header">Live preview</div>
+					<div class="card__body preview-pane">@templ.Raw(editor.PreviewHTML)</div>
+				</div>
+			} else {
+				<p class="text-muted">You have read-only access to content.</p>
+			}
+		</div>
+	</div>
+}
+
+func cmsNavClass(itemKey, selected string) string {
+	if itemKey == selected {
+		return "cms-nav__item cms-nav__item--active"
+	}
+	return "cms-nav__item"
+}
+
+templ AdminUsers(data AdminUsersData, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Users", "users", navVisible, toastMsg, successMsg, adminUsersBody(data, csrfName, csrfToken))
+}
+
+templ adminUsersBody(data AdminUsersData, csrfName string, csrfToken string) {
+	@admin.PageHeader("Users", "Accounts, roles, and invitations.") {}
+	if data.CanInvite {
+		<div class="card" style="margin-bottom: 1.5rem;">
+			<div class="card__header">Invite a team member</div>
+			<div class="card__body">
+				<p class="text-muted">They'll receive a time-limited link to set their own password (copy the link below — email is not configured).</p>
+				<form method="post" action="/admin/users/invite" class="form-grid form-grid--2">
+					@templates.CSRFField(csrfName, csrfToken)
+					<div class="form-field">
+						<label for="email">Email address</label>
+						<input id="email" name="email" type="email" required placeholder="new.editor@example.com"/>
+					</div>
+					<div class="form-field">
+						<label for="user_type">Role</label>
+						<select id="user_type" name="user_type">
+							<option value="EDITOR">Editor</option>
+							<option value="VIEWER">Viewer</option>
+							<option value="SUPERUSER">Superuser</option>
+						</select>
+					</div>
+					<div class="form-actions" style="grid-column: 1 / -1;">
+						<button type="submit" class="btn btn--primary">Send invite</button>
+					</div>
+				</form>
+				if data.InviteLink != "" {
+					<div class="invite-link-box">
+						<label>Setup link</label>
+						<input type="text" readonly value={ data.InviteLink } class="invite-link-box__input"/>
+					</div>
+				}
+			</div>
+		</div>
+	}
+	<div class="card" style="margin-bottom: 1.5rem;">
+		<div class="card__header">Pending invitations <span class="badge badge--warning">{ strconv.Itoa(len(data.Pending)) } pending</span></div>
+		<div class="card__body">
+			for _, p := range data.Pending {
+				<div class="user-row">
+					<span>{ p.Email }</span>
+					<span class="text-muted">{ p.UserType } · expires { p.ExpiresLabel }</span>
+				</div>
+			}
+		</div>
+	</div>
+	<div class="card">
+		<div class="table-scroll">
+			<table class="data-table">
+				<thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead>
+				<tbody>
+					for _, u := range data.Users {
+						<tr>
+							<td><strong>{ u.DisplayName }</strong><br/><span class="text-muted">{ u.Email }</span></td>
+							<td>@admin.StatusBadge(u.UserType)</td>
+							<td>@admin.StatusBadge(u.AccountStatus)</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}
+
+templ AdminAcceptInvite(token string, toastMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLoginLayout("Accept invite", toastMsg, adminAcceptInviteBody(token, csrfName, csrfToken))
+}
+
+templ adminAcceptInviteBody(token string, csrfName string, csrfToken string) {
+	<div class="login-page">
+		<div class="login-card">
+			<div class="login-card__header">
+				<h1 class="login-card__title">Set your password</h1>
+			</div>
+			<div class="login-card__body">
+				<form method="post" action="/admin/accept-invite">
+					@templates.CSRFField(csrfName, csrfToken)
+					<input type="hidden" name="token" value={ token }/>
+					<div class="form-field">
+						<label for="password">Password</label>
+						<input type="password" id="password" name="password" required/>
+					</div>
+					<div class="form-field">
+						<label for="password_confirm">Confirm password</label>
+						<input type="password" id="password_confirm" name="password_confirm" required/>
+					</div>
+					<button type="submit" class="btn btn--primary">Activate account</button>
+				</form>
+			</div>
+		</div>
+	</div>
+}
+
+templ AdminAudit(data AuditPageData, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Audit Logs", "audit", navVisible, toastMsg, successMsg, adminAuditBody(data))
+}
+
+templ adminAuditBody(data AuditPageData) {
+	@admin.PageHeader("Audit Logs", "Append-only activity timeline.") {}
+	<form class="toolbar audit-filters" method="get" action="/admin/audit-logs">
+		<div class="search-field">
+			<i data-lucide="search"></i>
+			<input type="search" name="q" value={ data.Query } placeholder="Search actions, users…"/>
+		</div>
+		<div class="chip-row">
+			@auditChip("ALL", data.ModuleFilter)
+			@auditChip("LESSON", data.ModuleFilter)
+			@auditChip("CONTENT", data.ModuleFilter)
+			@auditChip("USER", data.ModuleFilter)
+			@auditChip("AUTH", data.ModuleFilter)
+			@auditChip("SITE_SETTINGS", data.ModuleFilter)
+		</div>
+	</form>
+	<div class="audit-timeline">
+		for _, item := range data.Items {
+			<div class="audit-timeline__item">
+				<span class="audit-timeline__time">{ item.TimeLabel }</span>
+				<div class="audit-timeline__card">
+					<strong>{ item.Actor }</strong> { item.Activity }
+					<p class="text-muted">{ item.Detail }</p>
+					<span class={ "module-badge module-badge--" + strings.ToLower(item.Module) }>{ item.Module }</span>
+				</div>
+			</div>
+		}
+	</div>
+}
+
+templ auditChip(module, current string) {
+	if module == current || (module == "ALL" && current == "") {
+		<a class="chip chip--active" href={ templ.URL(auditChipHref(module)) }>{ module }</a>
+	} else {
+		<a class="chip" href={ templ.URL(auditChipHref(module)) }>{ module }</a>
+	}
+}
+
+func auditChipHref(module string) string {
+	if module == "ALL" {
+		return "/admin/audit-logs"
+	}
+	return "/admin/audit-logs?module=" + module
+}
+
+templ AdminDownloads(analytics DownloadAnalyticsData, items []DownloadItem, navVisible map[string]bool, toastMsg string, successMsg string) {
+	@templates.AdminLayout("Downloads", "downloads", navVisible, toastMsg, successMsg, adminDownloadsBody(analytics, items))
+}
+
+templ adminDownloadsBody(analytics DownloadAnalyticsData, items []DownloadItem) {
+	@admin.PageHeader("Download analytics", "Summary metrics and detailed log.") {}
+	<div class="stats-grid stats-grid--4">
+		<div class="kpi-card"><p class="kpi-card__label">Downloads</p><p class="kpi-card__value">{ strconv.Itoa(analytics.TotalDownloads) }</p></div>
+		<div class="kpi-card"><p class="kpi-card__label">Last 30 days</p><p class="kpi-card__value">{ strconv.Itoa(analytics.MonthDownloads) }</p></div>
+		<div class="kpi-card"><p class="kpi-card__label">Unique files</p><p class="kpi-card__value">{ strconv.Itoa(analytics.UniqueFiles) }</p></div>
+	</div>
+	<div class="dashboard-grid">
+		<div class="card">
+			<div class="card__header">Downloads per day</div>
+			<div class="card__body">
+				<svg class="line-chart" viewBox="0 0 400 120" role="img" aria-label="Downloads per day chart">
+					@downloadLineChart(analytics.DailyChart)
+				</svg>
+			</div>
+		</div>
+		<div class="card">
+			<div class="card__header">Top lessons</div>
+			<div class="card__body">@horizontalBars(analytics.TopLessons)</div>
+		</div>
+	</div>
+	<div class="card" style="margin-top: 1.5rem;">
+		<div class="card__header">Download log</div>
+		<div class="table-scroll">
+			<table class="data-table">
+				<thead><tr><th>Lesson</th><th>IP</th><th>When</th></tr></thead>
+				<tbody>
+					for _, item := range items {
+						<tr>
+							<td>{ item.LessonTitle }</td>
+							<td>{ item.IP }</td>
+							<td>{ item.CreatedAt }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}
+
+templ downloadLineChart(points []DayDownloadStat) {
+	if len(points) == 0 {
+		<text x="8" y="60" class="line-chart__empty">No data</text>
+	} else {
+		<polyline class="line-chart__line" points={ lineChartPoints(points) } fill="none" stroke-width="2"/>
+	}
+}
+
+func lineChartPoints(points []DayDownloadStat) string {
+	if len(points) == 0 {
+		return ""
+	}
+	max := 1
+	for _, p := range points {
+		if p.Count > max {
+			max = p.Count
+		}
+	}
+	var out string
+	step := 380.0 / float64(len(points)-1)
+	if len(points) == 1 {
+		step = 0
+	}
+	for i, p := range points {
+		x := 10.0 + float64(i)*step
+		y := 110.0 - (float64(p.Count)/float64(max))*90.0
+		out += strconv.FormatFloat(x, 'f', 1, 64) + "," + strconv.FormatFloat(y, 'f', 1, 64) + " "
+	}
+	return out
+}
+
+templ AdminCalendarEvents(items []CalendarEventItem, panel CalendarImportPanel, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
+	@templates.AdminLayout("Calendar Events", "calendar-events", navVisible, toastMsg, successMsg, adminCalendarEventsBody(items, panel, csrfName, csrfToken))
+}
+
+templ adminCalendarEventsBody(items []CalendarEventItem, panel CalendarImportPanel, csrfName string, csrfToken string) {
+	@admin.PageHeader("Calendar Events", "Import .ics feeds or manage events.") {
+		<a class="btn btn--primary" href="/admin/calendar-events/new">+ New event</a>
+	}
+	if panel.CanImport {
+		<div class="card" style="margin-bottom: 1.5rem;">
+			<div class="card__header">Calendar sync</div>
+			<div class="card__body">
+				<form method="post" action="/admin/calendar-events/import/preview" enctype="multipart/form-data" class="form-grid form-grid--2">
+					@templates.CSRFField(csrfName, csrfToken)
+					<div class="form-field">
+						<label for="ics_url">ICS URL</label>
+						<input id="ics_url" name="ics_url" type="url" placeholder="https://calendar.google.com/.../basic.ics"/>
+					</div>
+					<div class="form-field">
+						<label for="ics_file">or drop .ics file</label>
+						<input id="ics_file" name="ics_file" type="file" accept=".ics,text/calendar"/>
+					</div>
+					<div class="form-actions" style="grid-column: 1 / -1;">
+						<button type="submit" class="btn btn--secondary">Fetch &amp; preview</button>
+					</div>
+				</form>
+			</div>
+		</div>
+		if len(panel.StagedEvents) > 0 {
+			<form method="post" action="/admin/calendar-events/import" class="card" style="margin-bottom: 1.5rem;">
+				<div class="card__header">Review imported events</div>
+				<div class="card__body">
+					@templates.CSRFField(csrfName, csrfToken)
+					<table class="data-table">
+						<thead><tr><th></th><th>Event</th><th>When</th><th>Status</th></tr></thead>
+						<tbody>
+							for _, row := range panel.StagedEvents {
+								<tr>
+									<td>
+										if row.Selected {
+											<input type="checkbox" name={ "import_" + strconv.Itoa(row.Index) } checked/>
+										} else {
+											<input type="checkbox" name={ "import_" + strconv.Itoa(row.Index) }/>
+										}
+										<input type="hidden" name={ "title_" + strconv.Itoa(row.Index) } value={ row.Title }/>
+										<input type="hidden" name={ "start_" + strconv.Itoa(row.Index) } value={ row.StartISO }/>
+										<input type="hidden" name={ "end_" + strconv.Itoa(row.Index) } value={ row.EndISO }/>
+										<input type="hidden" name={ "location_" + strconv.Itoa(row.Index) } value={ row.Location }/>
+										<input type="hidden" name={ "body_" + strconv.Itoa(row.Index) } value={ row.Body }/>
+										if row.AllDay {
+											<input type="hidden" name={ "allday_" + strconv.Itoa(row.Index) } value="1"/>
+										}
+									</td>
+									<td>{ row.Title }</td>
+									<td>{ row.When }</td>
+									<td><span class="badge badge--success">{ row.Status }</span></td>
+								</tr>
+							}
+						</tbody>
+					</table>
+					<div class="form-actions">
+						<button type="submit" class="btn btn--primary">Import selected</button>
+					</div>
+				</div>
+			</form>
+		}
+	}
+	<div class="card">
+		<div class="table-scroll">
+			<table class="data-table">
+				<thead><tr><th>Title</th><th>When</th><th>Status</th><th></th></tr></thead>
+				<tbody>
+					for _, item := range items {
+						<tr>
+							<td>{ item.Title }</td>
+							<td>{ item.When }</td>
+							<td>@admin.StatusBadge(item.Status)</td>
+							<td class="table-actions">
+								<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/calendar-events/" + item.ID + "/edit") }>Edit</a>
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	</div>
+}

@@ -41,6 +41,13 @@ func (s *CalendarEventService) List(ctx context.Context) ([]db.TblCalendarEvent,
 	return s.dbRO.Queries().ListCalendarEvents(ctx)
 }
 
+func (s *CalendarEventService) CountUpcoming(ctx context.Context, from, to time.Time) (int64, error) {
+	return s.dbRO.Queries().CountUpcomingCalendarEvents(ctx, db.CountUpcomingCalendarEventsParams{
+		StartsAt:   from.UTC(),
+		StartsAt_2: to.UTC(),
+	})
+}
+
 func (s *CalendarEventService) Get(ctx context.Context, id string) (db.TblCalendarEvent, error) {
 	row, err := s.dbRO.Queries().GetCalendarEventByID(ctx, id)
 	if err != nil {

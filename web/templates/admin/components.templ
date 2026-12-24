@@ -11,7 +11,7 @@ func badgeClass(status string) string {
 		return "badge badge--success"
 	case "DRAFT", "PENDING", "EDITOR":
 		return "badge badge--warning"
-	case "ARCHIVED", "INACTIVE", "DEACTIVATED", "VIEWER":
+	case "ARCHIVED", "INACTIVE", "DEACTIVATED", "VIEWER", "LOCKED":
 		return "badge badge--muted"
 	default:
 		return "badge badge--muted"

@@ -152,10 +152,31 @@
     });
   }
 
+  function initSettingsTabs() {
+    var root = document.querySelector("[data-admin-tabs]");
+    if (!root) return;
+    var tabs = root.querySelectorAll("[data-tab-target]");
+    var panels = document.querySelectorAll("[data-tab-panel]");
+    tabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var target = tab.getAttribute("data-tab-target");
+        tabs.forEach(function (t) {
+          t.classList.toggle("is-active", t === tab);
+        });
+        panels.forEach(function (panel) {
+          var match = panel.getAttribute("data-tab-panel") === target;
+          panel.hidden = !match;
+          panel.classList.toggle("is-active", match);
+        });
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initToasts();
     initSidebar();
     initProfileImageUpload();
+    initSettingsTabs();
     if (typeof lucide !== "undefined") {
       lucide.createIcons();
     }

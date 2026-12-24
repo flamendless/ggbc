@@ -21,6 +21,13 @@ LIMIT ? OFFSET ?;
 -- name: CountLessons :one
 SELECT COUNT(*) FROM tbl_lessons WHERE (? = '' OR status = ?);
 
+-- name: CountAnonymousDraftLessons :one
+SELECT COUNT(*) FROM tbl_lessons
+WHERE status = 'DRAFT' AND (created_by IS NULL OR TRIM(created_by) = '');
+
+-- name: CountDraftContentPages :one
+SELECT COUNT(*) FROM tbl_content_pages WHERE status = 'DRAFT';
+
 -- name: UpdateLesson :one
 UPDATE tbl_lessons SET
     title = ?, slug = ?, description = ?, preached_at = ?, scripture_ref = ?,
