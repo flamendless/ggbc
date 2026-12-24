@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -59,9 +60,17 @@ func (s *AuthService) Login(ctx context.Context, email, password, ip string) (*A
 	if status == enums.ACCOUNT_STATUS_LOCKED {
 		return nil, errs.ErrAccountLocked
 	}
+	if status == enums.ACCOUNT_STATUS_INACTIVE {
+		return nil, errs.ErrUnauthorized
+	}
 	ok, err := s.hasher.Verify(password, user.PasswordHash)
 	if err != nil || !ok {
 		_ = s.dbRW.Queries().UpdateUserLoginFailure(ctx, user.ID)
+		updated, uerr := s.dbRO.Queries().GetUserByID(ctx, user.ID)
+		if uerr == nil && s.cfg.LoginMaxFailures > 0 && int(updated.FailedLoginCount) >= s.cfg.LoginMaxFailures {
+			lockUntil := s.clock.Now().Add(s.cfg.AccountLockDuration)
+			_ = s.dbRW.Queries().LockUser(ctx, db.LockUserParams{LockedUntil: sql.NullTime{Time: lockUntil, Valid: true}, ID: user.ID})
+		}
 		_ = s.audit.Log(ctx, port.AuditLogParams{
 			UserID: user.ID, Module: enums.AUDIT_MODULE_AUTH, Activity: enums.AUDIT_ACTIVITY_LOGIN_FAILED,
 			IPAddress: ip,

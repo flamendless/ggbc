@@ -59,15 +59,18 @@ func formatBibleBookLabel(s string) string {
 		if part == "" {
 			continue
 		}
-		runes := []rune(part)
-		if unicode.IsDigit(runes[0]) {
+		lower := strings.ToLower(part)
+		if runes := []rune(lower); len(runes) > 0 && unicode.IsDigit(runes[0]) {
+			parts[i] = lower
 			continue
 		}
-		runes[0] = unicode.ToUpper(runes[0])
-		for j := 1; j < len(runes); j++ {
-			runes[j] = unicode.ToLower(runes[j])
+		if i > 0 && (lower == "of" || lower == "the" || lower == "and") {
+			parts[i] = lower
+			continue
 		}
-		parts[i] = string(runes)
+		title := []rune(lower)
+		title[0] = unicode.ToUpper(title[0])
+		parts[i] = string(title)
 	}
 	return strings.Join(parts, " ")
 }

@@ -10,104 +10,155 @@ type AnonUploadFormData struct {
 }
 
 templ AnonUploadPassword(errorMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.Layout("Upload access", anonUploadPasswordBody(errorMsg, successMsg, csrfName, csrfToken))
+	@AnonUploadLayout("Contributor upload", anonUploadPasswordBody(errorMsg, successMsg, csrfName, csrfToken))
 }
 
 templ anonUploadPasswordBody(errorMsg string, successMsg string, csrfName string, csrfToken string) {
-	<section class="anon-upload">
-		<header class="anon-upload__header">
-			<h1>Contributor upload</h1>
-			<p>Enter the shared password to continue.</p>
-		</header>
-		if errorMsg != "" {
-			<p class="anon-upload__alert anon-upload__alert--error" role="alert">{ errorMsg }</p>
-		}
-		if successMsg != "" {
-			<p class="anon-upload__alert anon-upload__alert--success" role="status">{ successMsg }</p>
-		}
-		<form method="post" action="/anon/upload" class="anon-upload__form">
-			@templates.CSRFField(csrfName, csrfToken)
-			<div class="anon-upload__field">
-				<label for="password">Password</label>
-				<input id="password" name="password" type="password" required autocomplete="current-password" autofocus/>
+	<div class="anon-portal">
+		<div class="anon-portal__inner">
+			@anonBrandHeader()
+			<div class="anon-card">
+				<span class="anon-card__step">Step 1 of 2</span>
+				<h2 class="anon-card__title">Contributor access</h2>
+				<p class="anon-card__lead">Enter the shared password from your church leader. Submissions are reviewed by staff before anything is published.</p>
+				if errorMsg != "" {
+					<p class="anon-alert anon-alert--error" role="alert" id="anon-error">{ errorMsg }</p>
+				}
+				if successMsg != "" {
+					<p class="anon-alert anon-alert--success" role="status">{ successMsg }</p>
+				}
+				<form method="post" action="/anon/upload" class="anon-upload__form">
+					@templates.CSRFField(csrfName, csrfToken)
+					<div class="anon-field">
+						<label for="password">Password</label>
+						<div class="anon-password-wrap">
+							<input id="password" name="password" type="password" required autocomplete="current-password" autofocus aria-describedby="anon-password-hint"/>
+							<button type="button" class="anon-password-toggle" id="anon-password-toggle" aria-label="Show password">Show</button>
+						</div>
+						<p class="anon-field__hint" id="anon-password-hint">Ask a staff member if you do not have the password.</p>
+					</div>
+					<button type="submit" class="anon-submit">Continue to upload</button>
+				</form>
 			</div>
-			<button type="submit" class="anon-upload__submit">Continue</button>
-		</form>
-	</section>
+		</div>
+	</div>
 }
 
 templ AnonUploadForm(errorMsg string, successMsg string, data AnonUploadFormData, csrfName string, csrfToken string) {
-	@templates.Layout("Upload material", anonUploadFormBody(errorMsg, successMsg, data, csrfName, csrfToken))
+	@AnonUploadLayout("Upload material", anonUploadFormBody(errorMsg, successMsg, data, csrfName, csrfToken))
+}
+
+templ AnonUploadConfirmation() {
+	@AnonUploadLayout("Upload received", anonUploadConfirmationBody())
+}
+
+templ anonUploadConfirmationBody() {
+	<div class="anon-portal">
+		<div class="anon-portal__inner">
+			@anonBrandHeader()
+			<div class="anon-card" style="text-align: center;">
+				<div class="anon-success-icon" aria-hidden="true">✓</div>
+				<h2 class="anon-card__title">Thank you!</h2>
+				<p class="anon-card__lead">Your file was received safely. A church leader will review it and publish approved material when ready.</p>
+				<a href="/anon/upload" class="anon-submit" style="display: inline-block; text-align: center; line-height: 3rem; text-decoration: none;">Upload another file</a>
+			</div>
+		</div>
+	</div>
 }
 
 templ anonUploadFormBody(errorMsg string, successMsg string, data AnonUploadFormData, csrfName string, csrfToken string) {
-	<section class="anon-upload">
-		<header class="anon-upload__header">
-			<h1>Upload material</h1>
-			<p>Word, PDF, PowerPoint, or Markdown (max 10 MB).</p>
-		</header>
-		if errorMsg != "" {
-			<p class="anon-upload__alert anon-upload__alert--error" role="alert">{ errorMsg }</p>
-		}
-		if successMsg != "" {
-			<p class="anon-upload__alert anon-upload__alert--success" role="status">{ successMsg }</p>
-		}
-		<form
-			method="post"
-			action="/anon/upload"
-			enctype="multipart/form-data"
-			class="anon-upload__form"
-		>
-			@templates.CSRFField(csrfName, csrfToken)
-			<div class="anon-upload__field">
-				<label for="title">Title <span class="anon-upload__required" aria-hidden="true">*</span></label>
-				<input id="title" name="title" value={ data.Title } required autocomplete="off"/>
-			</div>
-			<div class="anon-upload__field">
-				<label for="occasion">When <span class="anon-upload__required" aria-hidden="true">*</span></label>
-				<select id="occasion" name="occasion" required>
-					<option value="">Select…</option>
-					<option value="PRAYER_MEETING" selected?={ data.Occasion == "PRAYER_MEETING" }>Prayer meeting</option>
-					<option value="SUNDAY_SCHOOL" selected?={ data.Occasion == "SUNDAY_SCHOOL" }>Sunday school</option>
-					<option value="MORNING_SERVICE" selected?={ data.Occasion == "MORNING_SERVICE" }>Morning service</option>
-					<option value="EVENING_SERVICE" selected?={ data.Occasion == "EVENING_SERVICE" }>Evening service</option>
-					<option value="OTHER" selected?={ data.Occasion == "OTHER" }>Other</option>
-				</select>
-			</div>
-			<div class="anon-upload__field anon-upload__field--other" id="occasion-other-wrap" hidden?={ data.Occasion != "OTHER" }>
-				<label for="occasion_other">Describe occasion <span class="anon-upload__required" aria-hidden="true">*</span></label>
-				<input id="occasion_other" name="occasion_other" value={ data.OccasionOther } placeholder="e.g. Youth fellowship"/>
-			</div>
-			<div class="anon-upload__field">
-				<label for="uploader_name">Your name <span class="anon-upload__optional">(optional)</span></label>
-				<input id="uploader_name" name="uploader_name" value={ data.UploaderName } autocomplete="name"/>
-			</div>
-			<div class="anon-upload__field">
-				<label for="file">File <span class="anon-upload__required" aria-hidden="true">*</span></label>
-				<input
-					id="file"
-					name="file"
-					type="file"
-					required
-					accept=".doc,.docx,.pdf,.ppt,.pptx,.md,application/pdf,application/msword"
-				/>
-			</div>
-			<button type="submit" class="anon-upload__submit">Upload</button>
-		</form>
-		<script>
-			(function () {
-				var sel = document.getElementById("occasion");
-				var wrap = document.getElementById("occasion-other-wrap");
-				var other = document.getElementById("occasion_other");
-				if (!sel || !wrap || !other) return;
-				function sync() {
-					var isOther = sel.value === "OTHER";
-					wrap.hidden = !isOther;
-					other.required = isOther;
+	<div class="anon-portal">
+		<div class="anon-portal__inner">
+			@anonBrandHeader()
+			<div class="anon-card">
+				<span class="anon-card__step">Step 2 of 2</span>
+				<h2 class="anon-card__title">Upload material</h2>
+				<p class="anon-card__lead">Share a sermon outline, study, or presentation. We accept Word, PDF, PowerPoint, or Markdown up to 10&nbsp;MB.</p>
+				<ul class="anon-formats" aria-label="Allowed file types">
+					<li>PDF</li>
+					<li>Word</li>
+					<li>PowerPoint</li>
+					<li>Markdown</li>
+				</ul>
+				if errorMsg != "" {
+					<p class="anon-alert anon-alert--error" role="alert">{ errorMsg }</p>
 				}
-				sel.addEventListener("change", sync);
-				sync();
-			})();
-		</script>
-	</section>
+				if successMsg != "" {
+					<p class="anon-alert anon-alert--success" role="status">{ successMsg }</p>
+				}
+				<form method="post" action="/anon/upload" enctype="multipart/form-data" class="anon-upload__form" novalidate>
+					@templates.CSRFField(csrfName, csrfToken)
+					<div class="anon-field">
+						<label for="title">Title <span class="anon-upload__required" aria-hidden="true">*</span></label>
+						<input id="title" name="title" value={ data.Title } required autocomplete="off" aria-required="true"/>
+					</div>
+					<div class="anon-field">
+						<label for="occasion">When <span class="anon-upload__required" aria-hidden="true">*</span></label>
+						<select id="occasion" name="occasion" required aria-required="true">
+							<option value="">Select…</option>
+							<option value="PRAYER_MEETING" selected?={ data.Occasion == "PRAYER_MEETING" }>Prayer meeting</option>
+							<option value="SUNDAY_SCHOOL" selected?={ data.Occasion == "SUNDAY_SCHOOL" }>Sunday school</option>
+							<option value="MORNING_SERVICE" selected?={ data.Occasion == "MORNING_SERVICE" }>Morning service</option>
+							<option value="EVENING_SERVICE" selected?={ data.Occasion == "EVENING_SERVICE" }>Evening service</option>
+							<option value="OTHER" selected?={ data.Occasion == "OTHER" }>Other</option>
+						</select>
+					</div>
+					<div class="anon-field" id="occasion-other-wrap" hidden?={ data.Occasion != "OTHER" }>
+						<label for="occasion_other">Describe occasion <span class="anon-upload__required" aria-hidden="true">*</span></label>
+						<input id="occasion_other" name="occasion_other" value={ data.OccasionOther } placeholder="e.g. Youth fellowship"/>
+					</div>
+					<div class="anon-field">
+						<label for="uploader_name">Your name <span class="anon-field__hint" style="display:inline;font-weight:400;">(optional)</span></label>
+						<input id="uploader_name" name="uploader_name" value={ data.UploaderName } autocomplete="name"/>
+					</div>
+					<div class="anon-field">
+						<label for="file">File <span class="anon-upload__required" aria-hidden="true">*</span></label>
+						<div class="anon-dropzone" id="anon-dropzone" tabindex="0" role="button" aria-label="Choose a file or drag and drop">
+							<p class="anon-dropzone__title">Drag &amp; drop your file here</p>
+							<p class="anon-dropzone__meta">or tap to browse · max 10 MB</p>
+						</div>
+						<input
+							id="file"
+							name="file"
+							type="file"
+							required
+							class="visually-hidden"
+							accept=".doc,.docx,.pdf,.ppt,.pptx,.md,application/pdf,application/msword"
+						/>
+						<p class="anon-file-preview" id="anon-file-preview" aria-live="polite"></p>
+					</div>
+					<button type="submit" class="anon-submit">Submit for review</button>
+				</form>
+			</div>
+		</div>
+	</div>
+}
+
+templ anonBrandHeader() {
+	<header class="anon-portal__brand">
+		<img src="/static/images/logo.png" alt="Gospel of Grace Baptist Church"/>
+		<h1>Gospel of Grace Baptist Church</h1>
+		<p>Contributor upload portal</p>
+	</header>
+}
+
+templ AnonUploadLayout(title string, body templ.Component) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="UTF-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title } — GGBC</title>
+			@templates.FaviconLinks()
+			<link rel="preconnect" href="https://fonts.googleapis.com"/>
+			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+			<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;600;700&family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+			<link rel="stylesheet" href="/static/css/landing.css"/>
+			<link rel="stylesheet" href="/static/css/anon-upload.css"/>
+			<script src="/static/js/anon-upload.js" defer></script>
+		</head>
+		<body>
+			@body
+		</body>
+	</html>
 }

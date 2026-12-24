@@ -15,7 +15,7 @@ import (
 )
 
 func (p *Pages) AdminCalendarEvents(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -32,21 +32,21 @@ func (p *Pages) AdminCalendarEvents(w http.ResponseWriter, r *http.Request) {
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	csrfName, csrfToken := csrfToken(r)
-	_ = pages.AdminCalendarEvents(items, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminCalendarEvents(items, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminCalendarEventNew(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminCalendarEventForm(pages.CalendarEventFormData{Status: "DRAFT"}, "", p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminCalendarEventForm(pages.CalendarEventFormData{Status: "DRAFT"}, "", p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminCalendarEventCreate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -60,7 +60,7 @@ func (p *Pages) AdminCalendarEventCreate(w http.ResponseWriter, r *http.Request)
 		p.renderCalendarEventForm(w, r, claims, err.Error(), data, "")
 		return
 	}
-	_, err = p.deps.CalendarEvents.Create(r.Context(), claims.UserID, in, utils.ClientIP(r))
+	_, err = p.deps.CalendarEvents.Create(r.Context(), claims.UserID, in, p.clientIP(r))
 	if err != nil {
 		p.renderCalendarEventForm(w, r, claims, err.Error(), data, "")
 		return
@@ -70,7 +70,7 @@ func (p *Pages) AdminCalendarEventCreate(w http.ResponseWriter, r *http.Request)
 }
 
 func (p *Pages) AdminCalendarEventEdit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -84,11 +84,11 @@ func (p *Pages) AdminCalendarEventEdit(w http.ResponseWriter, r *http.Request) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	data := calendarEventFormFromRow(row, p.deps.Cfg.DefaultTimezone)
-	_ = pages.AdminCalendarEventForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminCalendarEventForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminCalendarEventUpdate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
@@ -103,7 +103,7 @@ func (p *Pages) AdminCalendarEventUpdate(w http.ResponseWriter, r *http.Request)
 		p.renderCalendarEventForm(w, r, claims, err.Error(), data, id)
 		return
 	}
-	_, err = p.deps.CalendarEvents.Update(r.Context(), claims.UserID, id, in, utils.ClientIP(r))
+	_, err = p.deps.CalendarEvents.Update(r.Context(), claims.UserID, id, in, p.clientIP(r))
 	if err != nil {
 		p.renderCalendarEventForm(w, r, claims, err.Error(), data, id)
 		return
@@ -113,12 +113,12 @@ func (p *Pages) AdminCalendarEventUpdate(w http.ResponseWriter, r *http.Request)
 }
 
 func (p *Pages) AdminCalendarEventDelete(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_MANAGE)
 	if !ok {
 		return
 	}
 	id := r.PathValue("id")
-	if err := p.deps.CalendarEvents.Delete(r.Context(), claims.UserID, id, utils.ClientIP(r)); err != nil {
+	if err := p.deps.CalendarEvents.Delete(r.Context(), claims.UserID, id, p.clientIP(r)); err != nil {
 		flash.SetError(w, "Could not delete event.")
 	} else {
 		flash.SetSuccess(w, "Event deleted.")
@@ -129,7 +129,7 @@ func (p *Pages) AdminCalendarEventDelete(w http.ResponseWriter, r *http.Request)
 func (p *Pages) renderCalendarEventForm(w http.ResponseWriter, r *http.Request, claims *port.TokenClaims, errMsg string, data pages.CalendarEventFormData, id string) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
-	_ = pages.AdminCalendarEventForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminCalendarEventForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) calendarEventInputFromForm(data pages.CalendarEventFormData) (service.CalendarEventInput, error) {

@@ -1,6 +1,9 @@
 package enums
 
-import "strings"
+import (
+	"path/filepath"
+	"strings"
+)
 
 //go:generate go tool stringer -type=MimeType -trimprefix=MIME_TYPE_
 
@@ -103,8 +106,17 @@ func MimeTypeFromContentType(ct string) MimeType {
 	return MIME_TYPE_UNDEFINED
 }
 
-func MimeTypeFromExtension(ext string) MimeType {
-	switch strings.ToLower(strings.TrimPrefix(ext, ".")) {
+// MimeTypeFromExtension detects MIME type from a file extension or filename (e.g. "sermon.pdf").
+func MimeTypeFromExtension(name string) MimeType {
+	ext := strings.ToLower(strings.TrimSpace(name))
+	if ext == "" {
+		return MIME_TYPE_UNDEFINED
+	}
+	if !strings.HasPrefix(ext, ".") && strings.Contains(ext, ".") {
+		ext = filepath.Ext(ext)
+	}
+	ext = strings.TrimPrefix(ext, ".")
+	switch ext {
 	case "doc":
 		return MIME_TYPE_DOC
 	case "docx":

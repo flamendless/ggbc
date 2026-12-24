@@ -2,12 +2,14 @@ package handler
 
 import (
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 
 	"github.com/flamendless/ggbc/internal/auth"
 	"github.com/flamendless/ggbc/internal/constants"
 	"github.com/flamendless/ggbc/internal/enums"
+	"github.com/flamendless/ggbc/internal/errs"
 	"github.com/flamendless/ggbc/internal/service"
 	"github.com/flamendless/ggbc/internal/utils"
 	"github.com/flamendless/ggbc/internal/web/flash"
@@ -32,6 +34,10 @@ func (p *Pages) AnonUpload(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) anonUploadGET(w http.ResponseWriter, r *http.Request) {
 	errMsg, successMsg := flash.Consume(w, r)
 	csrfName, csrfToken := csrfToken(r)
+	if r.URL.Query().Get("done") == "1" && auth.AnonUploadSessionValid(r, p.deps.Cfg) {
+		_ = pages.AnonUploadConfirmation().Render(r.Context(), w)
+		return
+	}
 	if !auth.AnonUploadSessionValid(r, p.deps.Cfg) {
 		_ = pages.AnonUploadPassword(errMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 		return
@@ -58,7 +64,7 @@ func (p *Pages) anonUploadUnlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	auth.SetAnonUploadCookie(w.Header(), p.deps.Cfg)
-	flash.SetSuccess(w, "You can upload a file below.")
+	flash.SetSuccess(w, "You're signed in. Choose a file below.")
 	http.Redirect(w, r, constants.RouteAnonUpload, http.StatusSeeOther)
 }
 
@@ -69,7 +75,7 @@ func (p *Pages) anonUploadSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := r.ParseMultipartForm(service.AnonUploadMaxBytes + 1<<20); err != nil {
-		p.renderAnonUploadForm(w, r, "The upload is too large or invalid.", anonFormData(r))
+		p.renderAnonUploadForm(w, r, "The upload is too large or could not be read.", anonFormData(r))
 		return
 	}
 	f, hdr, err := r.FormFile("file")
@@ -89,13 +95,15 @@ func (p *Pages) anonUploadSubmit(w http.ResponseWriter, r *http.Request) {
 		Occasion:      enums.ParseUploadOccasionToEnum(r.FormValue("occasion")),
 		OccasionOther: r.FormValue("occasion_other"),
 		UploaderName:  r.FormValue("uploader_name"),
-	}, file, filename, size, contentType, utils.ClientMetaFromRequest(r), utils.ClientIP(r))
+	}, file, filename, size, contentType, utils.ClientMetaFromRequest(r), p.clientIP(r))
 	if err != nil {
-		p.renderAnonUploadForm(w, r, err.Error(), anonFormData(r))
+		if p.deps.Logger != nil {
+			p.deps.Logger.Warn("anon upload failed", slog.Any("error", err), slog.String("ip", p.clientIP(r)))
+		}
+		p.renderAnonUploadForm(w, r, errs.UserMessage(err), anonFormData(r))
 		return
 	}
-	flash.SetSuccess(w, "Thank you! Your file was received and will be reviewed.")
-	http.Redirect(w, r, constants.RouteAnonUpload, http.StatusSeeOther)
+	http.Redirect(w, r, constants.RouteAnonUpload+"?done=1", http.StatusSeeOther)
 }
 
 func anonFormData(r *http.Request) pages.AnonUploadFormData {

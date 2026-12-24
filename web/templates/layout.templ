@@ -44,7 +44,6 @@ templ Layout(title string, body templ.Component) {
 			@FaviconLinks()
 			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"/>
 			<link rel="stylesheet" href="/static/css/ggbc.css"/>
-			<script src="https://unpkg.com/htmx.org@2.0.4"></script>
 		</head>
 		<body>
 			<main class="container">
@@ -54,7 +53,7 @@ templ Layout(title string, body templ.Component) {
 	</html>
 }
 
-templ AdminLayout(title string, activeNav string, showUsersNav bool, toastMsg string, successMsg string, body templ.Component) {
+templ AdminLayout(title string, activeNav string, navVisible map[string]bool, toastMsg string, successMsg string, body templ.Component) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -85,9 +84,7 @@ templ AdminLayout(title string, activeNav string, showUsersNav bool, toastMsg st
 					<nav class="admin__nav" aria-label="Main">
 						<ul class="admin__nav-list">
 							for _, item := range adminNavItems {
-								if item.Key == "users" && !showUsersNav {
-									// hidden for non-superusers
-								} else {
+								if navVisible[item.Key] {
 									<li class={ adminNavClass(item.Key, activeNav) }>
 										<a href={ templ.URL(item.Href) }>
 											<i data-lucide={ item.Icon }></i>

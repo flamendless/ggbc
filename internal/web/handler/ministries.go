@@ -9,13 +9,12 @@ import (
 	"github.com/flamendless/ggbc/internal/enums"
 	"github.com/flamendless/ggbc/internal/port"
 	"github.com/flamendless/ggbc/internal/service"
-	"github.com/flamendless/ggbc/internal/utils"
 	"github.com/flamendless/ggbc/internal/web/flash"
 	"github.com/flamendless/ggbc/web/templates/pages"
 )
 
 func (p *Pages) AdminMinistries(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -33,21 +32,21 @@ func (p *Pages) AdminMinistries(w http.ResponseWriter, r *http.Request) {
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	csrfName, csrfToken := csrfToken(r)
-	_ = pages.AdminMinistries(items, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminMinistries(items, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminMinistryNew(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminMinistryForm(pages.MinistryFormData{}, nil, "", p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminMinistryForm(pages.MinistryFormData{}, nil, "", p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminMinistryCreate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -56,13 +55,13 @@ func (p *Pages) AdminMinistryCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := ministryFormData(r)
-	ministry, err := p.deps.Ministries.Create(r.Context(), claims.UserID, ministryInputFromForm(data), utils.ClientIP(r))
+	ministry, err := p.deps.Ministries.Create(r.Context(), claims.UserID, ministryInputFromForm(data), p.clientIP(r))
 	if err != nil {
 		p.renderMinistryForm(w, r, claims, err.Error(), data, nil, "")
 		return
 	}
 	if err := p.saveMinistryImages(r, claims.UserID, ministry.ID); err != nil {
-		_ = p.deps.Ministries.Delete(r.Context(), claims.UserID, ministry.ID, utils.ClientIP(r))
+		_ = p.deps.Ministries.Delete(r.Context(), claims.UserID, ministry.ID, p.clientIP(r))
 		p.renderMinistryForm(w, r, claims, err.Error(), data, nil, "")
 		return
 	}
@@ -71,7 +70,7 @@ func (p *Pages) AdminMinistryCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminMinistryEdit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -90,11 +89,11 @@ func (p *Pages) AdminMinistryEdit(w http.ResponseWriter, r *http.Request) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	data := ministryFormFromRow(ministry)
-	_ = pages.AdminMinistryForm(data, imageItems, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminMinistryForm(data, imageItems, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminMinistryUpdate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -104,7 +103,7 @@ func (p *Pages) AdminMinistryUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := ministryFormData(r)
-	_, err := p.deps.Ministries.Update(r.Context(), claims.UserID, id, ministryInputFromForm(data), utils.ClientIP(r))
+	_, err := p.deps.Ministries.Update(r.Context(), claims.UserID, id, ministryInputFromForm(data), p.clientIP(r))
 	if err != nil {
 		images, _ := p.deps.Ministries.ListImages(r.Context(), id)
 		imageItems := ministryImageItems(images)
@@ -122,12 +121,12 @@ func (p *Pages) AdminMinistryUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminMinistryDelete(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
 	id := r.PathValue("id")
-	if err := p.deps.Ministries.Delete(r.Context(), claims.UserID, id, utils.ClientIP(r)); err != nil {
+	if err := p.deps.Ministries.Delete(r.Context(), claims.UserID, id, p.clientIP(r)); err != nil {
 		flash.SetError(w, "Could not delete ministry.")
 	} else {
 		flash.SetSuccess(w, "Ministry deleted.")
@@ -136,13 +135,13 @@ func (p *Pages) AdminMinistryDelete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminMinistryImageDelete(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
 	ministryID := r.PathValue("id")
 	imageID := r.PathValue("imageID")
-	if err := p.deps.Ministries.DeleteImage(r.Context(), claims.UserID, imageID, utils.ClientIP(r)); err != nil {
+	if err := p.deps.Ministries.DeleteImage(r.Context(), claims.UserID, imageID, p.clientIP(r)); err != nil {
 		flash.SetError(w, "Could not delete image.")
 	} else {
 		flash.SetSuccess(w, "Image deleted.")
@@ -153,7 +152,7 @@ func (p *Pages) AdminMinistryImageDelete(w http.ResponseWriter, r *http.Request)
 func (p *Pages) renderMinistryForm(w http.ResponseWriter, r *http.Request, claims *port.TokenClaims, errMsg string, data pages.MinistryFormData, images []pages.MinistryImageItem, id string) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
-	_ = pages.AdminMinistryForm(data, images, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminMinistryForm(data, images, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) saveMinistryImages(r *http.Request, actorID, ministryID string) error {
@@ -169,7 +168,7 @@ func (p *Pages) saveMinistryImages(r *http.Request, actorID, ministryID string) 
 		if err != nil {
 			return err
 		}
-		_, err = p.deps.Ministries.AddImage(r.Context(), actorID, ministryID, f, hdr.Filename, hdr.Size, hdr.Header.Get("Content-Type"), "", 0, utils.ClientIP(r))
+		_, err = p.deps.Ministries.AddImage(r.Context(), actorID, ministryID, f, hdr.Filename, hdr.Size, hdr.Header.Get("Content-Type"), "", 0, p.clientIP(r))
 		f.Close()
 		if err != nil {
 			return err

@@ -54,15 +54,17 @@ func NewMux(cfg config.Config, deps webhandler.Deps) (http.Handler, []string) {
 	path, h = ggbcv1connect.NewMediaServiceHandler(handler.NewMediaHandler(deps), opts)
 	register(path, h)
 
-	reflector := grpcreflect.NewStaticReflector(
-		ggbcv1connect.AuthServiceName,
-		ggbcv1connect.UserServiceName,
-		ggbcv1connect.LessonServiceName,
-		ggbcv1connect.ContentServiceName,
-		ggbcv1connect.AuditServiceName,
-		ggbcv1connect.MediaServiceName,
-	)
-	mux.Handle(grpcreflect.NewHandlerV1(reflector))
+	if !cfg.IsProduction() {
+		reflector := grpcreflect.NewStaticReflector(
+			ggbcv1connect.AuthServiceName,
+			ggbcv1connect.UserServiceName,
+			ggbcv1connect.LessonServiceName,
+			ggbcv1connect.ContentServiceName,
+			ggbcv1connect.AuditServiceName,
+			ggbcv1connect.MediaServiceName,
+		)
+		mux.Handle(grpcreflect.NewHandlerV1(reflector))
+	}
 
 	mux.Handle(constants.RouteStatic, http.StripPrefix(constants.RouteStatic, http.FileServer(http.Dir(cfg.StaticDir))))
 	routes = append(routes, "GET /static/*")
@@ -77,7 +79,7 @@ func NewMux(cfg config.Config, deps webhandler.Deps) (http.Handler, []string) {
 		csrf.Path("/"),
 		csrf.ErrorHandler(http.HandlerFunc(csrfFailure)),
 	)
-	rateLimiter := NewRateLimiter(cfg.RateLimitLogin, cfg.RateLimitWindow)
+	loginRL, anonUploadRL := NewRateLimiters(cfg)
 
 	handler := csrfRequestMiddleware(cfg.IsProduction())(csrfProtect(mux))
 
@@ -85,6 +87,7 @@ func NewMux(cfg config.Config, deps webhandler.Deps) (http.Handler, []string) {
 		RecoverMiddleware(logger),
 		RequestLogMiddleware(logger),
 		SecurityHeadersMiddleware(),
-		rateLimiter.LoginMiddleware(),
+		anonUploadRL.AnonUploadMiddleware(),
+		loginRL.LoginMiddleware(),
 	)(handler), routes
 }

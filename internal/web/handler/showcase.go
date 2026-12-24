@@ -10,13 +10,12 @@ import (
 	"github.com/flamendless/ggbc/internal/enums"
 	"github.com/flamendless/ggbc/internal/port"
 	"github.com/flamendless/ggbc/internal/service"
-	"github.com/flamendless/ggbc/internal/utils"
 	"github.com/flamendless/ggbc/internal/web/flash"
 	"github.com/flamendless/ggbc/web/templates/pages"
 )
 
 func (p *Pages) AdminShowcase(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -34,21 +33,21 @@ func (p *Pages) AdminShowcase(w http.ResponseWriter, r *http.Request) {
 	}
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	csrfName, csrfToken := csrfToken(r)
-	_ = pages.AdminShowcase(items, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminShowcase(items, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminShowcaseNew(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminShowcaseForm(pages.ShowcaseFormData{}, "", p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminShowcaseForm(pages.ShowcaseFormData{}, "", p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminShowcaseCreate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -63,7 +62,7 @@ func (p *Pages) AdminShowcaseCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	_, err = p.deps.Showcase.Create(r.Context(), claims.UserID, showcaseInputFromForm(data), f, hdr.Filename, hdr.Size, hdr.Header.Get("Content-Type"), utils.ClientIP(r))
+	_, err = p.deps.Showcase.Create(r.Context(), claims.UserID, showcaseInputFromForm(data), f, hdr.Filename, hdr.Size, hdr.Header.Get("Content-Type"), p.clientIP(r))
 	if err != nil {
 		p.renderShowcaseForm(w, r, claims, err.Error(), data, "")
 		return
@@ -73,7 +72,7 @@ func (p *Pages) AdminShowcaseCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminShowcaseEdit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -87,11 +86,11 @@ func (p *Pages) AdminShowcaseEdit(w http.ResponseWriter, r *http.Request) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
 	data := showcaseFormFromRow(row)
-	_ = pages.AdminShowcaseForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminShowcaseForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminShowcaseUpdate(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
@@ -112,7 +111,7 @@ func (p *Pages) AdminShowcaseUpdate(w http.ResponseWriter, r *http.Request) {
 		size = hdr.Size
 		contentType = hdr.Header.Get("Content-Type")
 	}
-	_, err := p.deps.Showcase.Update(r.Context(), claims.UserID, id, showcaseInputFromForm(data), file, filename, size, contentType, utils.ClientIP(r))
+	_, err := p.deps.Showcase.Update(r.Context(), claims.UserID, id, showcaseInputFromForm(data), file, filename, size, contentType, p.clientIP(r))
 	if err != nil {
 		p.renderShowcaseForm(w, r, claims, err.Error(), data, id)
 		return
@@ -122,12 +121,12 @@ func (p *Pages) AdminShowcaseUpdate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Pages) AdminShowcaseDelete(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requireAdmin(w, r)
+	claims, ok := p.requirePermission(w, r, enums.PERMISSION_MEDIA_MANAGE)
 	if !ok {
 		return
 	}
 	id := r.PathValue("id")
-	if err := p.deps.Showcase.Delete(r.Context(), claims.UserID, id, utils.ClientIP(r)); err != nil {
+	if err := p.deps.Showcase.Delete(r.Context(), claims.UserID, id, p.clientIP(r)); err != nil {
 		flash.SetError(w, "Could not delete showcase image.")
 	} else {
 		flash.SetSuccess(w, "Showcase image deleted.")
@@ -138,7 +137,7 @@ func (p *Pages) AdminShowcaseDelete(w http.ResponseWriter, r *http.Request) {
 func (p *Pages) renderShowcaseForm(w http.ResponseWriter, r *http.Request, claims *port.TokenClaims, errMsg string, data pages.ShowcaseFormData, id string) {
 	csrfName, csrfToken := csrfToken(r)
 	toastMsg, successMsg := p.adminFlash(w, r, errMsg, "")
-	_ = pages.AdminShowcaseForm(data, id, p.showUsersNav(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
+	_ = pages.AdminShowcaseForm(data, id, p.adminNavVisible(claims), toastMsg, successMsg, csrfName, csrfToken).Render(r.Context(), w)
 }
 
 func showcaseFormData(r *http.Request) pages.ShowcaseFormData {

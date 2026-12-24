@@ -31,6 +31,10 @@ func (l *Local) Save(ctx context.Context, lessonID, filename string, r io.Reader
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return nil, err
 	}
+	filename = filepath.Base(filename)
+	if filename == "" || filename == "." || filename == ".." {
+		return nil, fmt.Errorf("invalid filename")
+	}
 	path := filepath.Join(dir, filename)
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o640)
 	if err != nil {

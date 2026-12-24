@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -70,6 +71,10 @@ type Config struct {
 	StaticDir            string
 	AnonUploadPassword   string
 	AnonUploadSessionTTL time.Duration
+	TrustedProxies       []string
+	LoginMaxFailures     int
+	AccountLockDuration  time.Duration
+	RateLimitAnonUpload  int
 }
 
 func (c Config) DB() DBConfig {
@@ -125,6 +130,10 @@ func Load() (Config, error) {
 		},
 		AnonUploadPassword:   getenv("ANON_UPLOAD_PASSWORD", "changeme"),
 		AnonUploadSessionTTL: getenvDuration("ANON_UPLOAD_SESSION_TTL", 24*time.Hour),
+		TrustedProxies:       splitCSV(getenv("TRUSTED_PROXIES", "")),
+		LoginMaxFailures:     getenvInt("LOGIN_MAX_FAILURES", 5),
+		AccountLockDuration:  getenvDuration("ACCOUNT_LOCK_DURATION", 15*time.Minute),
+		RateLimitAnonUpload:  getenvInt("RATE_LIMIT_ANON_UPLOAD", 10),
 	}
 	cfg.Addr = cfg.Domain + ":" + cfg.Port
 	if cfg.Domain == "localhost" || cfg.Domain == "127.0.0.1" {
@@ -190,6 +199,21 @@ func parseEnv(v string) Env {
 		return EnvProduction
 	}
 	return EnvDevelopment
+}
+
+func splitCSV(s string) []string {
+	if strings.TrimSpace(s) == "" {
+		return nil
+	}
+	parts := strings.Split(s, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func parseLogFormat(v string) LogFormat {

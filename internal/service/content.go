@@ -34,6 +34,14 @@ func (s *ContentService) GetByKey(ctx context.Context, key enums.ContentPageKey)
 	return page, nil
 }
 
+func (s *ContentService) GetPublishedByKey(ctx context.Context, key enums.ContentPageKey) (db.TblContentPage, error) {
+	page, err := s.dbRO.Queries().GetPublishedContentPageByKey(ctx, key.String())
+	if err != nil {
+		return db.TblContentPage{}, errs.ErrNotFound
+	}
+	return page, nil
+}
+
 func (s *ContentService) Upsert(ctx context.Context, actorID string, key enums.ContentPageKey, title, body string, sortOrder int32, ip string) (db.TblContentPage, error) {
 	id, err := utils.NewUUIDv7()
 	if err != nil {
