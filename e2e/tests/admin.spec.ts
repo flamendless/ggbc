@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 
 const ART = "/opt/cursor/artifacts/ggbc-admin-design1";
-const email = process.env.E2E_ADMIN_EMAIL || "admin@example.com";
+const email = process.env.E2E_ADMIN_EMAIL || "pastor@example.com";
 const password = process.env.E2E_ADMIN_PASSWORD || "changeme123";
 
 const adminRoutes = [
@@ -33,7 +33,7 @@ test("admin portal smoke", async ({ page }) => {
   page.on("pageerror", (err) => errors.push(String(err)));
 
   await page.goto("/admin/login");
-  await expect(page.locator("h1")).toContainText("Admin Sign In");
+  await expect(page.locator("h1")).toContainText("Sign in to GGBC Admin");
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
   await page.click('button[type="submit"]');
@@ -45,7 +45,7 @@ test("admin portal smoke", async ({ page }) => {
     await page.screenshot({ path: path.join(ART, `${name}-desktop.png`), fullPage: true });
 
     if (route === "/admin/settings") {
-      await page.click('.tabs__tab[data-tab-target="pastor"]');
+      await page.click('[data-tab-target="pastor"]');
       await expect(page.locator('[data-tab-panel="pastor"]')).toBeVisible();
     }
     if (route === "/admin/content") {
