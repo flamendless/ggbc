@@ -7,6 +7,7 @@ import (
 
 const errorCookie = "ggbc_flash_error"
 const successCookie = "ggbc_flash_success"
+const inviteLinkCookie = "ggbc_flash_invite_link"
 
 // SetError stores a one-time error message for the next page load.
 func SetError(w http.ResponseWriter, msg string) {
@@ -16,6 +17,16 @@ func SetError(w http.ResponseWriter, msg string) {
 // SetSuccess stores a one-time success message for the next page load.
 func SetSuccess(w http.ResponseWriter, msg string) {
 	setFlash(w, successCookie, msg)
+}
+
+// SetInviteLink stores a one-time invite URL for the admin users page.
+func SetInviteLink(w http.ResponseWriter, link string) {
+	setFlash(w, inviteLinkCookie, link)
+}
+
+// ConsumeInviteLink reads and clears a pending invite link.
+func ConsumeInviteLink(w http.ResponseWriter, r *http.Request) string {
+	return consumeFlash(w, r, inviteLinkCookie)
 }
 
 func setFlash(w http.ResponseWriter, name, msg string) {

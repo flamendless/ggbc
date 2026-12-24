@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/flamendless/ggbc/internal/config"
 	"github.com/flamendless/ggbc/internal/database"
@@ -173,6 +174,42 @@ func (s *LessonService) create(ctx context.Context, in LessonInput, file io.Read
 	return lesson, nil
 }
 
+func (s *LessonService) SetStatus(ctx context.Context, actorID, id, ip string, status enums.LessonStatus) (db.TblLesson, error) {
+	lesson, err := s.Get(ctx, id)
+	if err != nil {
+		return db.TblLesson{}, err
+	}
+	current := enums.ParseLessonStatusToEnum(lesson.Status)
+	if current == status {
+		return lesson, nil
+	}
+	updated, err := s.updateLessonStatus(ctx, lesson, status)
+	if err != nil {
+		return db.TblLesson{}, err
+	}
+	activity := enums.AUDIT_ACTIVITY_UPDATE
+	if status == enums.LESSON_STATUS_PUBLISHED {
+		activity = enums.AUDIT_ACTIVITY_PUBLISH
+	}
+	_ = s.audit.Log(ctx, port.AuditLogParams{
+		UserID: actorID, Module: enums.AUDIT_MODULE_LESSON, Activity: activity,
+		IPAddress: ip, OldValue: current.String(), NewValue: status.String(), RecordRef: id,
+	})
+	return updated, nil
+}
+
+func (s *LessonService) CountByStatus(ctx context.Context, status enums.LessonStatus) (int64, error) {
+	st := ""
+	if status.IsValid() {
+		st = status.String()
+	}
+	return s.dbRO.Queries().CountLessons(ctx, db.CountLessonsParams{Column1: st, Status: st})
+}
+
+func (s *LessonService) CountAnonymousDrafts(ctx context.Context) (int64, error) {
+	return s.dbRO.Queries().CountAnonymousDraftLessons(ctx)
+}
+
 func (s *LessonService) Publish(ctx context.Context, actorID, id, ip string) (db.TblLesson, error) {
 	lesson, err := s.Get(ctx, id)
 	if err != nil {
@@ -243,6 +280,26 @@ func (s *LessonService) LogDownload(ctx context.Context, lessonID, ip, userAgent
 
 func (s *LessonService) ListDownloadLogs(ctx context.Context, limit, offset int32) ([]db.TblDownloadLog, error) {
 	return s.dbRO.Queries().ListDownloadLogs(ctx, db.ListDownloadLogsParams{Limit: int64(limit), Offset: int64(offset)})
+}
+
+func (s *LessonService) CountDownloadsSince(ctx context.Context, since time.Time) (int64, error) {
+	return s.dbRO.Queries().CountDownloadLogsSince(ctx, since.UTC())
+}
+
+func (s *LessonService) DownloadsPerDay(ctx context.Context, since time.Time) ([]db.DownloadsPerDayRow, error) {
+	return s.dbRO.Queries().DownloadsPerDay(ctx, since.UTC())
+}
+
+func (s *LessonService) TopDownloadedLessons(ctx context.Context, limit int32) ([]db.TopDownloadedLessonsRow, error) {
+	return s.dbRO.Queries().TopDownloadedLessons(ctx, int64(limit))
+}
+
+func (s *LessonService) TotalDownloadCount(ctx context.Context) (int64, error) {
+	return s.dbRO.Queries().CountDownloadLogs(ctx)
+}
+
+func (s *LessonService) CountDownloadsByLesson(ctx context.Context) ([]db.CountDownloadsByLessonRow, error) {
+	return s.dbRO.Queries().CountDownloadsByLesson(ctx)
 }
 
 func (s *LessonService) Count(ctx context.Context) (int64, error) {

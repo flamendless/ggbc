@@ -2,6 +2,7 @@ package pages
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/flamendless/ggbc/web/templates"
 	"github.com/flamendless/ggbc/web/templates/admin"
@@ -49,87 +50,6 @@ templ adminLoginBody(toastMsg string, csrfName string, csrfToken string) {
 	</div>
 }
 
-templ AdminDashboard(lessonCount int, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Dashboard", "dashboard", navVisible, toastMsg, successMsg, adminDashboardBody(lessonCount))
-}
-
-templ adminDashboardBody(lessonCount int) {
-	@admin.PageHeader("Dashboard", "Overview of your church content and activity.") {
-	}
-	<div class="stats-grid">
-		@admin.StatCard("book-open", "Lessons", strconv.Itoa(lessonCount))
-	</div>
-	<h2 style="font-family: var(--font-heading); font-size: 1.125rem; margin: 0 0 1rem;">Quick Actions</h2>
-	<div class="quick-links">
-		@admin.QuickLink("/admin/lessons/new", "plus", "New Lesson", "Upload a sermon or study material")
-		@admin.QuickLink("/admin/lessons", "book-open", "Manage Lessons", "View and search the catalog")
-		@admin.QuickLink("/admin/content", "file-text", "Content Pages", "Edit About, Mission, Vision")
-		@admin.QuickLink("/admin/settings", "settings", "Site Settings", "Church info, pastor, and contact details")
-		@admin.QuickLink("/admin/schedules", "calendar", "Schedules", "Manage worship and meeting times")
-		@admin.QuickLink("/admin/calendar-events", "calendar-days", "Calendar Events", "Add dated church events for the public calendar")
-		@admin.QuickLink("/admin/ministries", "heart-handshake", "Ministries", "Manage ministry listings and photos")
-		@admin.QuickLink("/admin/showcase", "image", "Showcase", "Manage gallery carousel images")
-		@admin.QuickLink("/admin/audit-logs", "scroll-text", "Audit Logs", "Review recent admin activity")
-	</div>
-}
-
-templ AdminLessons(items []LessonItem, query string, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Lessons", "lessons", navVisible, toastMsg, successMsg, adminLessonsBody(items, query))
-}
-
-templ adminLessonsBody(items []LessonItem, query string) {
-	@admin.PageHeader("Lessons", "Manage sermon and study materials for download.") {
-		<a class="btn btn--primary" href="/admin/lessons/new">
-			<i data-lucide="plus"></i>
-			New Lesson
-		</a>
-	}
-	<div class="toolbar">
-		<form class="search-field" method="get" action="/admin/lessons">
-			<i data-lucide="search"></i>
-			<input type="search" name="q" value={ query } placeholder="Search lessons…" aria-label="Search lessons"/>
-		</form>
-	</div>
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("book-open", "No lessons found", "Create your first lesson to make it available for download.") {
-					<a class="btn btn--primary" href="/admin/lessons/new">
-						<i data-lucide="plus"></i>
-						New Lesson
-					</a>
-				}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Title</th>
-							<th>Status</th>
-							<th>Slug</th>
-							<th>Actions</th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td>{ item.Title }</td>
-								<td>@admin.StatusBadge(item.Status)</td>
-								<td><code>{ item.Slug }</code></td>
-								<td>
-									<a href={ templ.URL("/downloads/" + item.ID) }>Download</a>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
-}
 
 type LessonFormData struct {
 	Title, Slug, Description string
@@ -229,16 +149,23 @@ templ AdminSiteSettings(data AdminSiteSettingsData, navVisible map[string]bool, 
 }
 
 templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfToken string) {
-	@admin.PageHeader("Site Settings", "Manage church details shown on the public homepage.") {
-		if data.UpdatedAt != "" {
-			<span class="badge badge--muted">Last updated { data.UpdatedAt }</span>
-		}
+	@admin.PageHeader("Site Settings", "Church info, pastor, social links, and maps.") {
+		<a class="btn btn--secondary" href="/admin/settings">Discard</a>
+		<button type="submit" form="admin-settings-form" class="btn btn--primary">Save changes</button>
 	}
+	<div class="tabs" data-admin-tabs>
+		<div class="tabs__list" role="tablist">
+			<button type="button" class="tabs__tab is-active" data-tab-target="church" role="tab">Church Info</button>
+			<button type="button" class="tabs__tab" data-tab-target="pastor" role="tab">Pastor</button>
+			<button type="button" class="tabs__tab" data-tab-target="social" role="tab">Social Links</button>
+			<button type="button" class="tabs__tab" data-tab-target="maps" role="tab">Maps &amp; Contact</button>
+		</div>
+	</div>
 	<div class="card">
 		<div class="card__body">
 			<form id="admin-settings-form" method="post" action="/admin/settings" enctype="multipart/form-data">
 				@templates.CSRFField(csrfName, csrfToken)
-				<section class="form-section">
+				<section class="form-section tab-panel is-active" data-tab-panel="church">
 					<h2 class="form-section__title">Church Information</h2>
 					<div class="form-field">
 						<label for="church_address">Address</label>
@@ -255,14 +182,9 @@ templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfTok
 						</div>
 					</div>
 				</section>
-				<section class="form-section">
-					<h2 class="form-section__title">Contact &amp; Social</h2>
-					<div class="form-field">
-						<label for="google_maps_embed_url">Google Maps Embed URL</label>
-						<input id="google_maps_embed_url" name="google_maps_embed_url" type="url" value={ data.Settings.GoogleMapsEmbedURL }/>
-						<p class="form-field__hint">Paste the embed URL from Google Maps (Share → Embed a map).</p>
-					</div>
-					<div class="form-grid form-grid--2" style="margin-top: 1rem;">
+				<section class="form-section tab-panel" data-tab-panel="social" hidden>
+					<h2 class="form-section__title">Social Links</h2>
+					<div class="form-grid form-grid--2">
 						<div class="form-field">
 							<label for="facebook_url">Facebook URL</label>
 							<input id="facebook_url" name="facebook_url" type="url" value={ data.Settings.FacebookURL }/>
@@ -273,7 +195,15 @@ templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfTok
 						</div>
 					</div>
 				</section>
-				<section class="form-section">
+				<section class="form-section tab-panel" data-tab-panel="maps" hidden>
+					<h2 class="form-section__title">Maps &amp; Contact</h2>
+					<div class="form-field">
+						<label for="google_maps_embed_url">Google Maps Embed URL</label>
+						<input id="google_maps_embed_url" name="google_maps_embed_url" type="url" value={ data.Settings.GoogleMapsEmbedURL }/>
+						<p class="form-field__hint">Paste the embed URL from Google Maps (Share → Embed a map).</p>
+					</div>
+				</section>
+				<section class="form-section tab-panel" data-tab-panel="pastor" hidden>
 					<h2 class="form-section__title">Pastor</h2>
 					<div class="pastor-profile-header">
 						<div
@@ -336,179 +266,20 @@ templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfTok
 						<p class="form-field__hint">Basic HTML is supported (e.g. &lt;p&gt;, &lt;strong&gt;).</p>
 					</div>
 				</section>
-				<div class="form-actions">
-					<a class="btn btn--secondary" href="/">View Website</a>
-					<button type="submit" class="btn btn--primary">Save Settings</button>
-				</div>
+				if data.UpdatedAt != "" {
+					<p class="text-muted settings-footer">Last saved · { data.UpdatedAt }</p>
+				}
 			</form>
 		</div>
 	</div>
 }
 
-templ AdminContent(items []ContentItem, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Content", "content", navVisible, toastMsg, successMsg, adminContentBody(items))
-}
-
-templ adminContentBody(items []ContentItem) {
-	@admin.PageHeader("Content Pages", "Manage static pages shown on the public website.") {
-	}
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("file-text", "No content pages", "Content pages will appear here once configured.") {}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Key</th>
-							<th>Title</th>
-							<th>Status</th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td><code>{ item.Key }</code></td>
-								<td>{ item.Title }</td>
-								<td>@admin.StatusBadge(item.Status)</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
-}
-
 type UserItem struct {
-	ID, Email, UserType string
-}
-
-templ AdminUsers(items []UserItem, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Users", "users", navVisible, toastMsg, successMsg, adminUsersBody(items))
-}
-
-templ adminUsersBody(items []UserItem) {
-	@admin.PageHeader("Users", "Manage admin accounts and permissions.") {
-	}
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("users", "No users", "Admin users will appear here.") {}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Email</th>
-							<th>Role</th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, u := range items {
-							<tr>
-								<td>{ u.Email }</td>
-								<td>@admin.StatusBadge(u.UserType)</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
-}
-
-type AuditItem struct {
-	Module, Activity, CreatedAt string
-}
-
-templ AdminAudit(items []AuditItem, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Audit Logs", "audit", navVisible, toastMsg, successMsg, adminAuditBody(items))
-}
-
-templ adminAuditBody(items []AuditItem) {
-	@admin.PageHeader("Audit Logs", "Append-only record of admin actions across all modules.") {
-	}
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("scroll-text", "No audit entries", "Activity will be logged here as admins make changes.") {}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Module</th>
-							<th>Activity</th>
-							<th>When</th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td><code>{ item.Module }</code></td>
-								<td>{ item.Activity }</td>
-								<td>{ item.CreatedAt }</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
+	ID, Email, UserType, DisplayName, AccountStatus string
 }
 
 type DownloadItem struct {
-	LessonID, IP, CreatedAt string
-}
-
-templ AdminDownloads(items []DownloadItem, navVisible map[string]bool, toastMsg string, successMsg string) {
-	@templates.AdminLayout("Downloads", "downloads", navVisible, toastMsg, successMsg, adminDownloadsBody(items))
-}
-
-templ adminDownloadsBody(items []DownloadItem) {
-	@admin.PageHeader("Download Analytics", "Track when visitors download lesson materials.") {
-	}
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("download", "No downloads yet", "Download activity will appear here once visitors access lesson files.") {}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Lesson</th>
-							<th>IP Address</th>
-							<th>When</th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td><code>{ item.LessonID }</code></td>
-								<td>{ item.IP }</td>
-								<td>{ item.CreatedAt }</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
+	LessonID, LessonTitle, IP, CreatedAt string
 }
 
 type ScheduleItem struct {
@@ -527,12 +298,16 @@ templ AdminSchedules(items []ScheduleItem, navVisible map[string]bool, toastMsg 
 }
 
 templ adminSchedulesBody(items []ScheduleItem, csrfName string, csrfToken string) {
-	@admin.PageHeader("Schedules", "Manage worship services and meeting times.") {
+	@admin.PageHeader("Schedules", "Visual week grid — use List view to add or edit entries.") {
+		<a class="btn btn--secondary" href="/admin/schedules?view=list">List view</a>
 		<a class="btn btn--primary" href="/admin/schedules/new">
 			<i data-lucide="plus"></i>
-			New Schedule
+			Add service
 		</a>
 	}
+	<div class="week-grid" aria-label="Weekly schedule preview">
+		@weekGrid(items)
+	</div>
 	if len(items) == 0 {
 		<div class="card">
 			<div class="card__body">
@@ -544,40 +319,12 @@ templ adminSchedulesBody(items []ScheduleItem, csrfName string, csrfToken string
 				}
 			</div>
 		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Name</th>
-							<th>Days</th>
-							<th>Time</th>
-							<th>Order</th>
-							<th></th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td>{ item.Name }</td>
-								<td>{ item.Days }</td>
-								<td>{ item.StartTime } - { item.EndTime }</td>
-								<td>{ strconv.Itoa(item.SortOrder) }</td>
-								<td class="table-actions">
-									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/schedules/" + item.ID + "/edit") }>Edit</a>
-									<form method="post" action={ templ.URL("/admin/schedules/" + item.ID + "/delete") } style="display:inline;">
-										@templates.CSRFField(csrfName, csrfToken)
-										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this schedule?')">Delete</button>
-									</form>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
 	}
+	<div class="schedule-bar-preview">
+		<i data-lucide="eye"></i>
+		<span>Public bar preview:</span>
+		<code>SUNDAYS: 9:00 AM – 11:30 AM</code>
+	</div>
 }
 
 templ AdminScheduleForm(data ScheduleFormData, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
@@ -685,9 +432,9 @@ templ AdminMinistries(items []MinistryItem, navVisible map[string]bool, toastMsg
 }
 
 templ adminMinistriesBody(items []MinistryItem, csrfName string, csrfToken string) {
-	@admin.PageHeader("Ministries", "Manage ministry listings and photos.") {
+	@admin.PageHeader("Ministries", "Gallery-first editor — open a ministry to manage photos.") {
 		<a class="btn btn--primary" href="/admin/ministries/new">
-			<i data-lucide="plus"></i>
+			<i data-lucide="upload"></i>
 			New Ministry
 		</a>
 	}
@@ -703,35 +450,16 @@ templ adminMinistriesBody(items []MinistryItem, csrfName string, csrfToken strin
 			</div>
 		</div>
 	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Name</th>
-							<th>Status</th>
-							<th>Order</th>
-							<th></th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td>{ item.Name }</td>
-								<td>@admin.StatusBadge(item.Status)</td>
-								<td>{ strconv.Itoa(item.SortOrder) }</td>
-								<td class="table-actions">
-									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/ministries/" + item.ID + "/edit") }>Edit</a>
-									<form method="post" action={ templ.URL("/admin/ministries/" + item.ID + "/delete") } style="display:inline;">
-										@templates.CSRFField(csrfName, csrfToken)
-										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this ministry?')">Delete</button>
-									</form>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
+		<div class="gallery-grid">
+			for _, item := range items {
+				<a class="gallery-card" href={ templ.URL("/admin/ministries/" + item.ID + "/edit") }>
+					<div class="gallery-card__thumb"></div>
+					<strong>{ item.Name }</strong>
+					@admin.StatusBadge(item.Status)
+					<span class="text-muted">Order { strconv.Itoa(item.SortOrder) }</span>
+				</a>
+			}
+			<a class="gallery-card gallery-card--add" href="/admin/ministries/new">+ Add</a>
 		</div>
 	}
 }
@@ -838,56 +566,34 @@ templ AdminShowcase(items []ShowcaseItem, navVisible map[string]bool, toastMsg s
 }
 
 templ adminShowcaseBody(items []ShowcaseItem, csrfName string, csrfToken string) {
-	@admin.PageHeader("Showcase Images", "Manage gallery carousel images for the public site.") {
-		<a class="btn btn--primary" href="/admin/showcase/new">
-			<i data-lucide="plus"></i>
-			New Image
-		</a>
+	@admin.PageHeader("Showcase", "Story carousel builder") {
+		<a class="btn btn--secondary" href="/">Preview</a>
+		<a class="btn btn--primary" href="/admin/showcase/new">Publish</a>
+	}
+	if len(items) > 0 {
+		<div class="showcase-hero card">
+			<img src={ templ.URL(items[0].FilePath) } alt="" class="showcase-hero__img"/>
+			<div class="showcase-hero__caption"><strong>{ items[0].Title }</strong></div>
+		</div>
+		<div class="showcase-strip">
+			<p class="text-muted">Slides — drag order via sort field on edit</p>
+			<div class="showcase-strip__row">
+				for i, item := range items {
+					<a class="showcase-thumb" href={ templ.URL("/admin/showcase/" + item.ID + "/edit") }>
+						<img src={ templ.URL(item.FilePath) } alt=""/>
+						<span>{ strconv.Itoa(i + 1) }. { item.Title }</span>
+					</a>
+				}
+				<a class="showcase-thumb showcase-thumb--add" href="/admin/showcase/new">+ Add slide</a>
+			</div>
+		</div>
 	}
 	if len(items) == 0 {
 		<div class="card">
 			<div class="card__body">
-				@admin.EmptyState("image", "No showcase images", "Upload your first gallery image.") {
-					<a class="btn btn--primary" href="/admin/showcase/new">
-						<i data-lucide="plus"></i>
-						New Image
-					</a>
+				@admin.EmptyState("image", "No showcase slides", "Add your first carousel slide.") {
+					<a class="btn btn--primary" href="/admin/showcase/new">+ Add slide</a>
 				}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Preview</th>
-							<th>Title</th>
-							<th>Status</th>
-							<th>Order</th>
-							<th></th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td>
-									<img src={ templ.URL(item.FilePath) } alt="" class="table-thumb" width="80" height="50"/>
-								</td>
-								<td>{ item.Title }</td>
-								<td>@admin.StatusBadge(item.Status)</td>
-								<td>{ strconv.Itoa(item.SortOrder) }</td>
-								<td class="table-actions">
-									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/showcase/" + item.ID + "/edit") }>Edit</a>
-									<form method="post" action={ templ.URL("/admin/showcase/" + item.ID + "/delete") } style="display:inline;">
-										@templates.CSRFField(csrfName, csrfToken)
-										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this image?')">Delete</button>
-									</form>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
 			</div>
 		</div>
 	}
@@ -980,62 +686,6 @@ type CalendarEventFormData struct {
 	StartDate, StartTime, EndDate, EndTime string
 	AllDay bool
 	Status string
-}
-
-templ AdminCalendarEvents(items []CalendarEventItem, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
-	@templates.AdminLayout("Calendar Events", "calendar-events", navVisible, toastMsg, successMsg, adminCalendarEventsBody(items, csrfName, csrfToken))
-}
-
-templ adminCalendarEventsBody(items []CalendarEventItem, csrfName string, csrfToken string) {
-	@admin.PageHeader("Calendar Events", "Dated events shown on the public calendar page.") {
-		<a class="btn btn--primary" href="/admin/calendar-events/new">
-			<i data-lucide="plus"></i>
-			New Event
-		</a>
-	}
-	if len(items) == 0 {
-		<div class="card">
-			<div class="card__body">
-				@admin.EmptyState("calendar-days", "No events", "Create your first calendar event.") {
-					<a class="btn btn--primary" href="/admin/calendar-events/new">
-						<i data-lucide="plus"></i>
-						New Event
-					</a>
-				}
-			</div>
-		</div>
-	} else {
-		<div class="card">
-			<div class="table-scroll">
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th>Title</th>
-							<th>When</th>
-							<th>Status</th>
-							<th></th>
-						</tr>
-					</thead>
-					<tbody>
-						for _, item := range items {
-							<tr>
-								<td>{ item.Title }</td>
-								<td>{ item.When }</td>
-								<td>@admin.StatusBadge(item.Status)</td>
-								<td class="table-actions">
-									<a class="btn btn--secondary btn--sm" href={ templ.URL("/admin/calendar-events/" + item.ID + "/edit") }>Edit</a>
-									<form method="post" action={ templ.URL("/admin/calendar-events/" + item.ID + "/delete") } style="display:inline;">
-										@templates.CSRFField(csrfName, csrfToken)
-										<button type="submit" class="btn btn--danger btn--sm" onclick="return confirm('Delete this event?')">Delete</button>
-									</form>
-								</td>
-							</tr>
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
 }
 
 templ AdminCalendarEventForm(data CalendarEventFormData, id string, navVisible map[string]bool, toastMsg string, successMsg string, csrfName string, csrfToken string) {
@@ -1153,4 +803,42 @@ templ publishStatusOption(value, selected string) {
 	} else {
 		<option value={ value }>{ value }</option>
 	}
+}
+
+templ weekGrid(items []ScheduleItem) {
+	<div class="week-grid__head">
+		<span></span>
+		<span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+	</div>
+	for hour := 8; hour <= 18; hour += 2 {
+		<div class="week-grid__row">
+			<span class="week-grid__time">{ strconv.Itoa(hour) }:00</span>
+			for day := 0; day < 7; day++ {
+				<div class="week-grid__cell">
+					for _, item := range items {
+						if scheduleCellMatch(item, day, hour) {
+							<a class="week-grid__block" href={ templ.URL("/admin/schedules/" + item.ID + "/edit") }>{ item.Name }</a>
+						}
+					}
+				</div>
+			}
+		</div>
+	}
+}
+
+func scheduleCellMatch(item ScheduleItem, dayIndex, hour int) bool {
+	days := []string{"SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"}
+	if dayIndex < 0 || dayIndex >= len(days) {
+		return false
+	}
+	if !strings.Contains(item.Days, days[dayIndex][:3]) && !strings.Contains(strings.ToUpper(item.Days), days[dayIndex]) {
+		return false
+	}
+	startH := 9
+	if len(item.StartTime) >= 2 {
+		if h, err := strconv.Atoi(item.StartTime[:2]); err == nil {
+			startH = h
+		}
+	}
+	return hour == startH || hour == startH-1
 }

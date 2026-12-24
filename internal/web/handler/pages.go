@@ -184,31 +184,9 @@ func (p *Pages) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	count, _ := p.deps.Lessons.Count(r.Context())
+	data := p.buildDashboardData(r.Context(), claims)
 	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminDashboard(int(count), p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
-}
-
-func (p *Pages) AdminLessons(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_READ)
-	if !ok {
-		return
-	}
-	q := r.URL.Query().Get("q")
-	var lessons []pages.LessonItem
-	if q != "" {
-		rows, _ := p.deps.Lessons.Search(r.Context(), q, 50, 0)
-		for _, l := range rows {
-			lessons = append(lessons, pages.LessonItem{ID: l.ID, Title: l.Title, Slug: l.Slug, Status: l.Status})
-		}
-	} else {
-		rows, _ := p.deps.Lessons.List(r.Context(), enums.LESSON_STATUS_UNDEFINED, 50, 0)
-		for _, l := range rows {
-			lessons = append(lessons, pages.LessonItem{ID: l.ID, Title: l.Title, Slug: l.Slug, Status: l.Status})
-		}
-	}
-	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminLessons(lessons, q, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
+	_ = pages.AdminDashboard(data, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
 }
 
 func (p *Pages) AdminLessonNew(w http.ResponseWriter, r *http.Request) {
@@ -368,62 +346,3 @@ func (p *Pages) AdminSiteSettingsUpdate(w http.ResponseWriter, r *http.Request) 
 	flash.SetSuccess(w, "Settings saved successfully.")
 	http.Redirect(w, r, constants.RouteAdminSettings, http.StatusSeeOther)
 }
-
-func (p *Pages) AdminContent(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requirePermission(w, r, enums.PERMISSION_CONTENT_READ)
-	if !ok {
-		return
-	}
-	pagesList, _ := p.deps.Content.List(r.Context())
-	items := make([]pages.ContentItem, 0, len(pagesList))
-	for _, pg := range pagesList {
-		items = append(items, pages.ContentItem{Key: pg.PageKey, Title: pg.Title, Status: pg.Status})
-	}
-	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminContent(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
-}
-
-func (p *Pages) AdminUsers(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requirePermission(w, r, enums.PERMISSION_USER_MANAGE)
-	if !ok {
-		return
-	}
-	users, _ := p.deps.Auth.ListUsers(r.Context())
-	items := make([]pages.UserItem, 0, len(users))
-	for _, u := range users {
-		items = append(items, pages.UserItem{ID: u.ID, Email: u.Email, UserType: u.UserType})
-	}
-	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminUsers(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
-}
-
-func (p *Pages) AdminAudit(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requirePermission(w, r, enums.PERMISSION_AUDIT_READ)
-	if !ok {
-		return
-	}
-	logs, _ := p.deps.Audit.List(r.Context(), 100, 0)
-	items := make([]pages.AuditItem, 0, len(logs))
-	for _, l := range logs {
-		items = append(items, pages.AuditItem{
-			Module: l.Module, Activity: l.Activity, CreatedAt: utils.FormatTimeDisplay(l.CreatedAt, p.deps.Cfg.DefaultTimezone),
-		})
-	}
-	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminAudit(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
-}
-
-func (p *Pages) AdminDownloads(w http.ResponseWriter, r *http.Request) {
-	claims, ok := p.requirePermission(w, r, enums.PERMISSION_LESSON_READ)
-	if !ok {
-		return
-	}
-	logs, _ := p.deps.Lessons.ListDownloadLogs(r.Context(), 100, 0)
-	items := make([]pages.DownloadItem, 0, len(logs))
-	for _, l := range logs {
-		items = append(items, pages.DownloadItem{LessonID: l.LessonID, IP: l.IpAddress, CreatedAt: utils.FormatTimeDisplay(l.CreatedAt, p.deps.Cfg.DefaultTimezone)})
-	}
-	toastMsg, successMsg := p.adminFlash(w, r, "", "")
-	_ = pages.AdminDownloads(items, p.adminNavVisible(claims), toastMsg, successMsg).Render(r.Context(), w)
-}
-

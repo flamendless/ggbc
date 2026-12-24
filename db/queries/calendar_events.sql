@@ -32,3 +32,7 @@ WHERE status = 'PUBLISHED'
   AND starts_at < ?
   AND ends_at > ?
 ORDER BY starts_at ASC;
+
+-- name: CountUpcomingCalendarEvents :one
+SELECT COUNT(*) FROM tbl_calendar_events
+WHERE starts_at >= ? AND starts_at <= ?;

@@ -27,3 +27,12 @@ FROM tbl_permissions p
 JOIN tbl_user_type_permissions utp ON utp.permission_id = p.id
 JOIN tbl_users u ON u.user_type = utp.user_type
 WHERE u.id = ?;
+
+-- name: ListPendingInviteTokens :many
+SELECT prt.id, prt.user_id, prt.expires_at, prt.created_at, u.email, u.user_type
+FROM tbl_password_reset_tokens prt
+JOIN tbl_users u ON u.id = prt.user_id
+WHERE prt.used_at IS NULL
+  AND prt.expires_at > CURRENT_TIMESTAMP
+  AND u.account_status = 'INACTIVE'
+ORDER BY prt.created_at DESC;

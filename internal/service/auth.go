@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/flamendless/ggbc/internal/config"
@@ -263,6 +264,104 @@ func (s *AuthService) DeactivateUser(ctx context.Context, actorID, targetID, ip 
 		IPAddress: ip, OldValue: user.AccountStatus, NewValue: enums.ACCOUNT_STATUS_INACTIVE.String(), RecordRef: targetID,
 	})
 	return updated, nil
+}
+
+type InviteResult struct {
+	UserID    string
+	Email     string
+	UserType  enums.UserType
+	Token     string
+	ExpiresAt time.Time
+}
+
+// InviteUser creates an inactive account and returns a one-time setup token (no email sent).
+func (s *AuthService) InviteUser(ctx context.Context, actorID, email string, userType enums.UserType, ttl time.Duration, ip string) (InviteResult, error) {
+	email = strings.TrimSpace(strings.ToLower(email))
+	if email == "" || !userType.IsValid() {
+		return InviteResult{}, errs.ErrInvalidInput
+	}
+	tempPass := make([]byte, 24)
+	if _, err := rand.Read(tempPass); err != nil {
+		return InviteResult{}, err
+	}
+	hash, err := s.hasher.Hash(hex.EncodeToString(tempPass))
+	if err != nil {
+		return InviteResult{}, err
+	}
+	id, err := utils.NewUUIDv7()
+	if err != nil {
+		return InviteResult{}, err
+	}
+	user, err := s.dbRW.Queries().CreateUser(ctx, db.CreateUserParams{
+		ID: id, Email: email, PasswordHash: hash,
+		UserType: userType.String(), AccountStatus: enums.ACCOUNT_STATUS_INACTIVE.String(),
+	})
+	if err != nil {
+		return InviteResult{}, err
+	}
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		return InviteResult{}, err
+	}
+	token := hex.EncodeToString(tokenBytes)
+	prtID, err := utils.NewUUIDv7()
+	if err != nil {
+		return InviteResult{}, err
+	}
+	if ttl <= 0 {
+		ttl = 7 * 24 * time.Hour
+	}
+	expires := s.clock.Now().Add(ttl)
+	if err := s.dbRW.Queries().CreatePasswordResetToken(ctx, db.CreatePasswordResetTokenParams{
+		ID: prtID, TokenHash: utils.HashToken(token), UserID: user.ID, ExpiresAt: expires,
+	}); err != nil {
+		return InviteResult{}, err
+	}
+	_ = s.audit.Log(ctx, port.AuditLogParams{
+		UserID: actorID, Module: enums.AUDIT_MODULE_USER, Activity: enums.AUDIT_ACTIVITY_CREATE,
+		IPAddress: ip, RecordRef: user.ID, Remarks: email,
+	})
+	return InviteResult{
+		UserID: user.ID, Email: user.Email, UserType: userType, Token: token, ExpiresAt: expires,
+	}, nil
+}
+
+func (s *AuthService) AcceptInvite(ctx context.Context, token, newPassword, ip string) error {
+	prt, err := s.dbRO.Queries().GetPasswordResetTokenByHash(ctx, utils.HashToken(token))
+	if err != nil || prt.UsedAt.Valid || prt.ExpiresAt.Before(s.clock.Now()) {
+		return errs.ErrInvalidInput
+	}
+	user, err := s.dbRO.Queries().GetUserByID(ctx, prt.UserID)
+	if err != nil {
+		return errs.ErrInvalidInput
+	}
+	hash, err := s.hasher.Hash(newPassword)
+	if err != nil {
+		return err
+	}
+	if err := s.dbRW.Queries().UpdateUserPassword(ctx, db.UpdateUserPasswordParams{
+		PasswordHash: hash, ID: user.ID,
+	}); err != nil {
+		return err
+	}
+	_, err = s.dbRW.Queries().UpdateUser(ctx, db.UpdateUserParams{
+		Email: user.Email, UserType: user.UserType,
+		AccountStatus: enums.ACCOUNT_STATUS_ACTIVE.String(),
+		FirstName: user.FirstName, LastName: user.LastName, ID: user.ID,
+	})
+	if err != nil {
+		return err
+	}
+	_ = s.dbRW.Queries().MarkPasswordResetTokenUsed(ctx, prt.ID)
+	_ = s.audit.Log(ctx, port.AuditLogParams{
+		UserID: user.ID, Module: enums.AUDIT_MODULE_AUTH,
+		Activity: enums.AUDIT_ACTIVITY_PASSWORD_RESET, IPAddress: ip,
+	})
+	return nil
+}
+
+func (s *AuthService) ListPendingInvites(ctx context.Context) ([]db.ListPendingInviteTokensRow, error) {
+	return s.dbRO.Queries().ListPendingInviteTokens(ctx)
 }
 
 func (s *AuthService) BootstrapSuperuser(ctx context.Context, email, password string) error {

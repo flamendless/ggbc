@@ -62,6 +62,10 @@ func (s *ContentService) Upsert(ctx context.Context, actorID string, key enums.C
 	return page, nil
 }
 
+func (s *ContentService) CountDrafts(ctx context.Context) (int64, error) {
+	return s.dbRO.Queries().CountDraftContentPages(ctx)
+}
+
 func (s *ContentService) Publish(ctx context.Context, actorID string, key enums.ContentPageKey, ip string) (db.TblContentPage, error) {
 	page, err := s.GetByKey(ctx, key)
 	if err != nil {
