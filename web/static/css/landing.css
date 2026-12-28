@@ -1147,6 +1147,20 @@ body.public-site .site-footer--with-gap {
   display: none;
 }
 
+@media (max-width: 899.98px) {
+  .site-footer__social {
+    width: 100%;
+    box-sizing: border-box;
+    padding-inline: clamp(0.75rem, 4vw, 1.25rem);
+  }
+
+  .site-footer__social .social-links--footer {
+    justify-content: center;
+    margin-inline: auto;
+    max-width: 100%;
+  }
+}
+
 .site-footer__icon-text .maps-link--footer {
   margin-top: 0.55rem;
 }
