@@ -62,28 +62,30 @@ templ lessonDetailBody(data LessonDetailData) {
 					}
 				</div>
 				<div class="lesson-detail__main">
-					if data.ScriptureRef != "" {
-						<p class="lesson-detail__badge">{ data.ScriptureRef }</p>
-					}
-					<h1 class="lesson-detail__title">{ data.Title }</h1>
-					<p class="lesson-detail__byline">
-						<span class="lesson-detail__avatar" aria-hidden="true">
-							<i data-lucide="user"></i>
-						</span>
-						<span>
-							if data.PreachedAtLabel != "" {
-								{ "Sunday sermon · " + data.PreachedAtLabel }
-							} else {
-								Sunday sermon
-							}
-						</span>
-					</p>
-					if data.SeriesTitle != "" {
-						<p class="lesson-detail__series">Series: { data.SeriesTitle }</p>
-					}
-					if data.Description != "" {
-						<p class="lesson-detail__desc">{ data.Description }</p>
-					}
+					<div class="lesson-detail__main-body">
+						if data.ScriptureRef != "" {
+							<p class="lesson-detail__badge">{ data.ScriptureRef }</p>
+						}
+						<h1 class="lesson-detail__title">{ data.Title }</h1>
+						<p class="lesson-detail__byline">
+							<span class="lesson-detail__avatar" aria-hidden="true">
+								<i data-lucide="user"></i>
+							</span>
+							<span>
+								if data.PreachedAtLabel != "" {
+									{ "Sunday sermon · " + data.PreachedAtLabel }
+								} else {
+									Sunday sermon
+								}
+							</span>
+						</p>
+						if data.SeriesTitle != "" {
+							<p class="lesson-detail__series">Series: { data.SeriesTitle }</p>
+						}
+						if data.Description != "" {
+							<p class="lesson-detail__desc">{ data.Description }</p>
+						}
+					</div>
 					<div class="lesson-detail__actions">
 						<a href={ templ.URL(data.DownloadHref) } class="btn btn--primary lesson-detail__download">
 							if data.IsGDrive {
