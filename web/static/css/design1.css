@@ -684,6 +684,14 @@
   margin-bottom: 2rem;
 }
 
+@media (max-width: 899px) {
+  .lesson-detail__cover {
+    max-width: none;
+    width: min(100%, 240px);
+    margin: 0 auto;
+  }
+}
+
 @media (min-width: 900px) {
   .lesson-detail__hero {
     grid-template-columns: 220px 1fr;
@@ -748,11 +756,45 @@
 }
 
 .lesson-detail__cover {
+  position: relative;
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.85rem;
+  overflow: hidden;
   background: linear-gradient(165deg, var(--ggbc-navy) 0%, var(--ggbc-navy-deep) 100%);
   color: #fff;
-  border-radius: 0.85rem;
+  box-shadow: 0 10px 28px rgba(9, 36, 91, 0.12);
+}
+
+.lesson-detail__cover-uploaded,
+.lesson-detail__cover-art,
+.lesson-detail__cover-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lesson-detail__cover-art svg {
+  border-radius: inherit;
+}
+
+.lesson-detail__cover-fallback {
+  box-sizing: border-box;
+  height: 100%;
   padding: 1.5rem 1.25rem;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lesson-detail__cover.is-generated .lesson-detail__cover-fallback {
+  display: none;
+}
+
+.lesson-detail__cover-fallback[hidden] {
+  display: none;
 }
 
 .lesson-detail__cover-title {
