@@ -162,11 +162,36 @@ templ bibleShelf(title, hint string, spines []BookSpine, activeBook string) {
 		<div class="container">
 			<header class="bible-shelf__head">
 				<h2 class="bible-shelf__title">{ title }</h2>
-				<p class="bible-shelf__hint">{ hint }</p>
+				<p class="bible-shelf__hint bible-shelf__hint--desktop">{ hint }</p>
+				<p class="bible-shelf__hint bible-shelf__hint--mobile">Tap a book to browse lessons</p>
 			</header>
-			<div class="bible-shelf__board" role="list">
+			<div class="bible-shelf__board bible-shelf__board--spines" role="list">
 				for i, spine := range spines {
 					@bookSpineLink(spine, activeBook, i)
+				}
+			</div>
+			<div class="bible-shelf__stack" role="list">
+				for i, spine := range spines {
+					if spine.Count > 0 {
+						@bookStackLink(spine, activeBook, i)
+					}
+				}
+				if hasEmptyBookSpines(spines) {
+					<details class="bible-shelf__empty-toggle">
+						<summary class="bible-shelf__empty-summary">
+							{ emptyBookSpinesToggleLabel(spines) }
+							<span class="bible-shelf__empty-summary-note">
+								{ fmt.Sprintf("(%d without lessons yet)", emptyBookSpinesHiddenCount(spines)) }
+							</span>
+						</summary>
+						<div class="bible-shelf__empty-books">
+							for i, spine := range spines {
+								if spine.Count == 0 {
+									@bookStackLink(spine, activeBook, i)
+								}
+							}
+						</div>
+					</details>
 				}
 			</div>
 		</div>
@@ -194,6 +219,18 @@ func bookSpineClass(spine BookSpine, activeBook string, index int) string {
 		c += " book-spine--empty"
 	}
 	return c
+}
+
+templ bookStackLink(spine BookSpine, activeBook string, index int) {
+	<a
+		class={ bookStackClass(spine, activeBook, index) }
+		href={ templ.URL("/lessons?book=" + spine.Value) }
+		role="listitem"
+		aria-label={ fmt.Sprintf("%s, %d lessons", spine.Label, spine.Count) }
+	>
+		<span class="book-stack__label">{ spine.Label }</span>
+		<span class="book-stack__count">{ fmt.Sprintf("%d", spine.Count) }</span>
+	</a>
 }
 
 templ lessonsEmptyState(data LessonsData) {
