@@ -73,18 +73,20 @@ templ Home(data HomeData) {
 templ homeBody(data HomeData) {
 	@templates.PublicScheduleBar(data.ScheduleLine)
 	@templates.PublicNav(data.ChurchName, templates.PublicNavHome, len(data.Ministries) > 0)
-	@heroSection(data)
-	@serviceTimesStrip(data.ScheduleBar)
-	if data.LessonOverview.TotalLessons > 0 {
-		@lessonOverviewSection(data.LessonOverview)
-	}
-	@aboutSection(data)
-	if len(data.Ministries) > 0 {
-		@ministriesSection(data.Ministries)
-	}
-	@gallerySection(data.Showcase)
-	@pastorSection(data.Settings)
-	@getConnectedSection(data)
+	<div class="public-site__grow">
+		@heroSection(data)
+		@serviceTimesStrip(data.ScheduleBar)
+		if data.LessonOverview.TotalLessons > 0 {
+			@lessonOverviewSection(data.LessonOverview)
+		}
+		@aboutSection(data)
+		if len(data.Ministries) > 0 {
+			@ministriesSection(data.Ministries)
+		}
+		@gallerySection(data.Showcase)
+		@pastorSection(data.Settings)
+		@getConnectedSection(data)
+	</div>
 	@templates.PublicFooter(homeFooterData(data))
 }
 
@@ -94,11 +96,12 @@ func homeFooterData(data HomeData) templates.PublicFooterData {
 		names = append(names, m.Name)
 	}
 	return templates.PublicFooterData{
-		ChurchName:    data.ChurchName,
-		Address:       data.Settings.ChurchAddress,
-		ScheduleLine:  data.ScheduleLine,
-		MinistryNames: names,
-		ShowAdminLink: true,
+		ChurchName:           data.ChurchName,
+		Address:              data.Settings.ChurchAddress,
+		ScheduleLine:         data.ScheduleLine,
+		MinistryNames:        names,
+		ShowAdminLink:        true,
+		SuppressPreFooterGap: true,
 	}
 }
 

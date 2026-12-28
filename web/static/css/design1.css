@@ -987,7 +987,7 @@
 
 /* Lesson detail */
 .lesson-detail-page {
-  padding: calc(var(--top-offset) + 1.5rem) 0 4rem;
+  padding: calc(var(--top-offset) + 1.5rem) 0 var(--public-main-footer-gap);
 }
 
 .lesson-detail__crumbs {
