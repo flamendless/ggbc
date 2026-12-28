@@ -32,18 +32,32 @@ templ FooterLocationRow(href string, address string) {
 	}
 }
 
-templ ConnectLocationLink(href string, address string) {
+templ ConnectLocationRow(href string, address string) {
 	if href != "" && address != "" {
 		<a
 			href={ templ.URL(href) }
-			class="info-list__location-link"
+			class="connect-location-link"
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label="Open location in Google Maps"
 		>
-			{ address }
+			<span class="connect-location-link__badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<span class="connect-location-link__text">
+				<span class="connect-location-link__label">Location</span>
+				<span class="connect-location-link__address">{ address }</span>
+			</span>
 		</a>
 	} else if address != "" {
-		<span>{ address }</span>
+		<div class="connect-location-link connect-location-link--static">
+			<span class="connect-location-link__badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<span class="connect-location-link__text">
+				<span class="connect-location-link__label">Location</span>
+				<span class="connect-location-link__address">{ address }</span>
+			</span>
+		</div>
 	}
 }

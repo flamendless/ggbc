@@ -480,11 +480,8 @@ templ getConnectedSection(data HomeData) {
 						}
 					</div>
 					<dl class="info-list">
-						<div class="info-list__row">
-							<dt>Location</dt>
-							<dd class="info-list__location">
-								@templates.ConnectLocationLink(data.Settings.MapsHref(), data.Settings.ChurchAddress)
-							</dd>
+						<div class="info-list__row info-list__row--location">
+							@templates.ConnectLocationRow(data.Settings.MapsHref(), data.Settings.ChurchAddress)
 						</div>
 						if data.Settings.ToSocialLinks().HasAny() {
 							<div class="info-list__row">
