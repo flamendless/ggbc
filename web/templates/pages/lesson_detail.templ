@@ -128,10 +128,5 @@ func fullLessonURL(id string) string {
 }
 
 func lessonDetailFooter(data LessonDetailData) templates.PublicFooterData {
-	return templates.PublicFooterData{
-		ChurchName:   data.ChurchName,
-		Address:      data.Settings.ChurchAddress,
-		ScheduleLine: data.ScheduleLine,
-		ShowAdminLink: false,
-	}
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false)
 }

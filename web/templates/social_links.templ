@@ -1,0 +1,50 @@
+package templates
+
+type PublicSocialLinksData struct {
+	FacebookURL  string
+	YouTubeURL   string
+	InstagramURL string
+	TikTokURL    string
+	XURL         string
+}
+
+func (s PublicSocialLinksData) HasAny() bool {
+	return s.FacebookURL != "" || s.YouTubeURL != "" || s.InstagramURL != "" || s.TikTokURL != "" || s.XURL != ""
+}
+
+templ PublicSocialLinks(data PublicSocialLinksData, linkClass string) {
+	if data.HasAny() {
+		<div class={ "social-links", linkClass }>
+			if data.FacebookURL != "" {
+				<a href={ templ.URL(data.FacebookURL) } class="social-links__item" target="_blank" rel="noopener noreferrer">
+					@FacebookIcon()
+					<span class="social-links__label">Facebook</span>
+				</a>
+			}
+			if data.YouTubeURL != "" {
+				<a href={ templ.URL(data.YouTubeURL) } class="social-links__item" target="_blank" rel="noopener noreferrer">
+					@YouTubeIcon()
+					<span class="social-links__label">YouTube</span>
+				</a>
+			}
+			if data.InstagramURL != "" {
+				<a href={ templ.URL(data.InstagramURL) } class="social-links__item" target="_blank" rel="noopener noreferrer">
+					@InstagramIcon()
+					<span class="social-links__label">Instagram</span>
+				</a>
+			}
+			if data.TikTokURL != "" {
+				<a href={ templ.URL(data.TikTokURL) } class="social-links__item" target="_blank" rel="noopener noreferrer">
+					@TikTokIcon()
+					<span class="social-links__label">TikTok</span>
+				</a>
+			}
+			if data.XURL != "" {
+				<a href={ templ.URL(data.XURL) } class="social-links__item" target="_blank" rel="noopener noreferrer">
+					@XIcon()
+					<span class="social-links__label">X</span>
+				</a>
+			}
+		</div>
+	}
+}

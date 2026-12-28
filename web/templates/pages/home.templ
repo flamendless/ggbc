@@ -52,8 +52,12 @@ type SiteSettingsView struct {
 	MainVerse          string
 	MainVerseRef       string
 	GoogleMapsEmbedURL string
+	GoogleMapsURL      string
 	FacebookURL        string
 	YouTubeURL         string
+	InstagramURL       string
+	TikTokURL          string
+	XURL               string
 	PastorName         string
 	PastorLifeVerse    string
 	PastorLifeVerseRef string
@@ -93,13 +97,7 @@ func homeFooterData(data HomeData) templates.PublicFooterData {
 	for _, m := range data.Ministries {
 		names = append(names, m.Name)
 	}
-	return templates.PublicFooterData{
-		ChurchName:    data.ChurchName,
-		Address:       data.Settings.ChurchAddress,
-		ScheduleLine:  data.ScheduleLine,
-		MinistryNames: names,
-		ShowAdminLink: true,
-	}
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, names, true)
 }
 
 templ heroSection(data HomeData) {
@@ -460,18 +458,23 @@ templ getConnectedSection(data HomeData) {
 				<div class="connect-layout__panel">
 					<div class="connect-layout__map">
 						if data.Settings.GoogleMapsEmbedURL != "" {
-							<iframe
-								src={ templ.URL(data.Settings.GoogleMapsEmbedURL) }
-								width="100%"
-								height="100%"
-								style="border:0;"
-								allowfullscreen=""
-								loading="lazy"
-								referrerpolicy="no-referrer-when-downgrade"
-								title="Church location on Google Maps"
-							></iframe>
+							<div class="connect-layout__map-embed">
+								<iframe
+									src={ templ.URL(data.Settings.GoogleMapsEmbedURL) }
+									width="100%"
+									height="100%"
+									style="border:0;"
+									allowfullscreen=""
+									loading="lazy"
+									referrerpolicy="no-referrer-when-downgrade"
+									title="Church location on Google Maps"
+								></iframe>
+							</div>
+							<div class="connect-layout__map-action">
+								@templates.PublicMapsLink(data.Settings.MapsHref(), "inline")
+							</div>
 						} else {
-							<a href={ templ.URL(GoogleMapsLink(data.Settings.ChurchAddress)) } class="connect-map-fallback" target="_blank" rel="noopener noreferrer">
+							<a href={ templ.URL(data.Settings.MapsHref()) } class="connect-map-fallback" target="_blank" rel="noopener noreferrer">
 								<img src={ FallbackConnectMap } alt="Map showing Metropolis Greens, General Trias, Cavite" class="connect-map-fallback__img" width="640" height="400" loading="lazy"/>
 								<span class="connect-map-fallback__link">Open in Google Maps</span>
 							</a>
@@ -480,24 +483,16 @@ templ getConnectedSection(data HomeData) {
 					<dl class="info-list">
 						<div class="info-list__row">
 							<dt>Location</dt>
-							<dd>{ data.Settings.ChurchAddress }</dd>
+							<dd class="info-list__location">
+								<span>{ data.Settings.ChurchAddress }</span>
+								@templates.PublicMapsLink(data.Settings.MapsHref(), "inline")
+							</dd>
 						</div>
-						if data.Settings.FacebookURL != "" || data.Settings.YouTubeURL != "" {
+						if data.Settings.ToSocialLinks().HasAny() {
 							<div class="info-list__row">
 								<dt>Follow Us</dt>
-								<dd class="info-list__links">
-									if data.Settings.FacebookURL != "" {
-										<a href={ templ.URL(data.Settings.FacebookURL) } class="info-list__social" target="_blank" rel="noopener noreferrer">
-											@templates.FacebookIcon()
-											<span>Facebook</span>
-										</a>
-									}
-									if data.Settings.YouTubeURL != "" {
-										<a href={ templ.URL(data.Settings.YouTubeURL) } class="info-list__social" target="_blank" rel="noopener noreferrer">
-											@templates.YouTubeIcon()
-											<span>YouTube</span>
-										</a>
-									}
+								<dd>
+									@templates.PublicSocialLinks(data.Settings.ToSocialLinks(), "social-links--connect")
 								</dd>
 							</div>
 						}

@@ -24,8 +24,12 @@ type SiteSettingsInput struct {
 	MainVerse           string
 	MainVerseRef        string
 	GoogleMapsEmbedURL  string
+	GoogleMapsURL       string
 	FacebookURL         string
 	YouTubeURL          string
+	InstagramURL        string
+	TikTokURL           string
+	XURL                string
 	PastorName          string
 	PastorLifeVerse     string
 	PastorLifeVerseRef  string
@@ -63,8 +67,12 @@ func (s *SiteSettingsService) Update(ctx context.Context, actorID string, in Sit
 		MainVerse:           in.MainVerse,
 		MainVerseRef:        in.MainVerseRef,
 		GoogleMapsEmbedUrl:  in.GoogleMapsEmbedURL,
+		GoogleMapsUrl:       in.GoogleMapsURL,
 		FacebookUrl:         in.FacebookURL,
 		YoutubeUrl:          in.YouTubeURL,
+		InstagramUrl:        in.InstagramURL,
+		TiktokUrl:           in.TikTokURL,
+		XUrl:                in.XURL,
 		PastorName:          in.PastorName,
 		PastorLifeVerse:     in.PastorLifeVerse,
 		PastorLifeVerseRef:  in.PastorLifeVerseRef,

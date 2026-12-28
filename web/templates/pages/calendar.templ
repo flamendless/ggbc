@@ -155,11 +155,7 @@ templ calendarBody(data CalendarPageData) {
 }
 
 func calendarFooterData(data CalendarPageData) templates.PublicFooterData {
-	return templates.PublicFooterData{
-		ChurchName:   data.ChurchName,
-		Address:      data.Settings.ChurchAddress,
-		ScheduleLine: data.ScheduleLine,
-	}
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false)
 }
 
 templ calendarAgendaRow(item CalendarAgendaItem) {

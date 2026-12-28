@@ -12,8 +12,10 @@ const (
 type PublicFooterData struct {
 	ChurchName    string
 	Address       string
+	MapsURL       string
 	ScheduleLine  string
 	MinistryNames []string
+	Social        PublicSocialLinksData
 	ShowAdminLink bool
 }
 
@@ -141,11 +143,18 @@ templ PublicFooter(data PublicFooterData) {
 					</ul>
 				</nav>
 			}
+			if data.Social.HasAny() {
+				<div class="footer__col">
+					<h4 class="footer__heading">Follow Us</h4>
+					@PublicSocialLinks(data.Social, "social-links--footer")
+				</div>
+			}
 			<div class="footer__col">
 				<h4 class="footer__heading">Location</h4>
 				if data.Address != "" {
 					<address class="footer__address">{ data.Address }</address>
 				}
+				@PublicMapsLink(data.MapsURL, "footer")
 				if data.ScheduleLine != "" {
 					<h4 class="footer__heading footer__heading--spaced">Service Times</h4>
 					<p class="footer__schedule">{ data.ScheduleLine }</p>

@@ -1,0 +1,15 @@
+package templates
+
+templ PublicMapsLink(href string, variant string) {
+	if href != "" {
+		<a
+			href={ templ.URL(href) }
+			class={ "maps-link", templ.KV("maps-link--footer", variant == "footer"), templ.KV("maps-link--inline", variant == "inline") }
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<i data-lucide="map-pin" class="maps-link__icon" aria-hidden="true"></i>
+			<span class="maps-link__text">View on Google Maps</span>
+		</a>
+	}
+}
