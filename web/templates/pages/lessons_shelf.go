@@ -39,7 +39,6 @@ func bookStackClass(spine BookSpine, activeBook string, index int) string {
 	if spine.Count == 0 {
 		c += " book-stack--empty"
 	}
-	// Slight width variation for a natural stack look.
-	c += " book-stack--inset-" + fmt.Sprintf("%d", index%4)
+	c += " book-stack--spine-" + fmt.Sprintf("%d", index%4)
 	return c
 }
