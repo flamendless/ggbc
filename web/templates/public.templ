@@ -148,16 +148,6 @@ templ PublicFooter(data PublicFooterData) {
 							<li><a href="/lessons">Lessons</a></li>
 						</ul>
 					</nav>
-					if len(data.MinistryNames) > 0 {
-						<nav class="site-footer__ministries" aria-label="Ministries">
-							<p class="footer__section-title site-footer__ministries-title">Ministries</p>
-							<ul class="footer__links footer__links--inline footer__links--ministries">
-								for _, name := range data.MinistryNames {
-									<li><a href="/#ministries">{ name }</a></li>
-								}
-							</ul>
-						</nav>
-					}
 					if data.Social.HasAny() {
 						<div class="site-footer__social" aria-label="Follow us on social media">
 							<p class="footer__section-title site-footer__social-title">Follow Us</p>

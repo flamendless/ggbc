@@ -1329,7 +1329,7 @@ body.public-site .site-footer--with-gap {
     grid-template-columns: auto minmax(0, 1fr) auto;
     column-gap: 2rem;
     row-gap: 0.5rem;
-    align-items: start;
+    align-items: center;
     width: 100%;
     min-width: 0;
     padding: 0.25rem 0 0.35rem;
@@ -1352,6 +1352,7 @@ body.public-site .site-footer--with-gap {
 
   .site-footer__icons-col {
     justify-self: end;
+    align-self: center;
     width: auto;
     min-width: 0;
     max-width: 100%;
