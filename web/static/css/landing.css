@@ -1858,10 +1858,9 @@ body.public-site .site-footer--with-gap {
 
 .calendar__toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
@@ -1869,14 +1868,15 @@ body.public-site .site-footer--with-gap {
   font-family: var(--font-heading);
   font-size: 1.25rem;
   margin: 0;
-  flex: 1;
   text-align: center;
 }
 
 .calendar__nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+  width: 100%;
 }
 
 .calendar__nav-btn,
@@ -1913,7 +1913,7 @@ body.public-site .site-footer--with-gap {
 
 .calendar__weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
   margin-bottom: 0.35rem;
   font-size: 0.75rem;
@@ -1922,18 +1922,22 @@ body.public-site .site-footer--with-gap {
   letter-spacing: 0.04em;
   color: var(--ggbc-text-muted);
   text-align: center;
+  width: 100%;
 }
 
 .calendar__grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
+  width: 100%;
 }
 
 .calendar__day {
   position: relative;
   aspect-ratio: 1;
-  min-height: 2.75rem;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
