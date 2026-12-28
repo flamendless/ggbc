@@ -69,6 +69,7 @@ templ lessonDetailBody(data LessonDetailData) {
 						<div
 							class="lesson-detail__cover-art"
 							data-lesson-cover
+							data-lesson-cover-mode="inline"
 							data-lesson-id={ data.ID }
 							data-cover-title={ data.Title }
 							data-cover-author={ LessonCoverAuthor(data.ScriptureRef) }
@@ -138,7 +139,7 @@ templ lessonDetailBody(data LessonDetailData) {
 		</div>
 	</main>
 	if data.CoverImageURL == "" {
-		<script type="module" src="/static/js/lesson-detail-cover.mjs"></script>
+		<script type="module" src="/static/js/lesson-covers.mjs"></script>
 	}
 	@templates.PublicFooter(lessonDetailFooter(data))
 }

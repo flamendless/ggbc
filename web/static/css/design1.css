@@ -499,6 +499,74 @@
   font-weight: 700;
 }
 
+/* Lessons search/filter result cards — pereplet cover backgrounds */
+.lessons-card__inner {
+  position: relative;
+  isolation: isolate;
+}
+
+.lessons-card__foreground {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.lessons-card__cover-bg[hidden],
+.lessons-card__cover-scrim[hidden] {
+  display: none !important;
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__cover-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__cover-bg svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  min-width: 108%;
+  min-height: 108%;
+  width: auto;
+  height: auto;
+}
+
+.lessons-card__cover-bg--uploaded {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__cover-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    rgba(250, 248, 244, 0.92) 0%,
+    rgba(250, 248, 244, 0.84) 42%,
+    rgba(250, 248, 244, 0.9) 100%
+  );
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__title-link {
+  color: var(--ggbc-navy);
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__desc {
+  color: var(--ggbc-gray-600);
+}
+
 /* Calendar — agenda first */
 .calendar-page--agenda .calendar-page__header {
   display: flex;
