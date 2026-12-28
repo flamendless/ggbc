@@ -681,6 +681,7 @@
   display: grid;
   gap: 2rem;
   grid-template-columns: 1fr;
+  margin-bottom: 2rem;
 }
 
 @media (min-width: 900px) {
@@ -688,7 +689,6 @@
     grid-template-columns: 220px 1fr;
     align-items: stretch;
     gap: 2rem;
-    margin-bottom: 2rem;
   }
 
   .lesson-detail__cover {
@@ -758,7 +758,7 @@
 .lesson-detail__cover-title {
   font-family: var(--font-heading);
   font-size: 1.05rem;
-  margin: 0.75rem 0 0.35rem;
+  margin: 0.35rem 0;
 }
 
 .lesson-detail__cover-ref {
