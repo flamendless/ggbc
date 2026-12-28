@@ -521,12 +521,17 @@
   display: none !important;
 }
 
+.lessons-card__inner.is-cover-generated {
+  background: transparent;
+}
+
 .lessons-card__inner.is-cover-generated .lessons-card__cover-bg {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  background: var(--ggbc-cream);
 }
 
 .lessons-card__inner.is-cover-generated .lessons-card__cover-bg svg {
@@ -534,10 +539,10 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  min-width: 108%;
-  min-height: 108%;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
 }
 
 .lessons-card__cover-bg--uploaded {
@@ -552,11 +557,27 @@
   z-index: 0;
   pointer-events: none;
   background: linear-gradient(
-    112deg,
-    rgba(250, 248, 244, 0.92) 0%,
-    rgba(250, 248, 244, 0.84) 42%,
-    rgba(250, 248, 244, 0.9) 100%
+    100deg,
+    rgba(250, 248, 244, 0.7) 0%,
+    rgba(250, 248, 244, 0.62) 34%,
+    rgba(250, 248, 244, 0.42) 58%,
+    rgba(250, 248, 244, 0.28) 100%
   );
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__body {
+  position: relative;
+  padding: 0.35rem 0.65rem 0.4rem 0;
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__body::before {
+  content: "";
+  position: absolute;
+  inset: -0.15rem -0.35rem -0.2rem -0.55rem;
+  z-index: -1;
+  border-radius: 10px;
+  background: rgba(250, 248, 244, 0.82);
+  box-shadow: 0 0 0 1px rgba(250, 248, 244, 0.55);
 }
 
 .lessons-card__inner.is-cover-generated .lessons-card__title-link {
@@ -565,6 +586,13 @@
 
 .lessons-card__inner.is-cover-generated .lessons-card__desc {
   color: var(--ggbc-gray-600);
+}
+
+.lessons-card__inner.is-cover-generated .lessons-card__action {
+  position: relative;
+  z-index: 1;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 1px rgba(250, 248, 244, 0.6);
 }
 
 /* Calendar — agenda first */

@@ -57,6 +57,12 @@ export async function mountLessonCover(el) {
 		const cover = drawCover({ title, author }, opts);
 		await loadCoverFonts(cover.fonts);
 		el.innerHTML = cover.svg;
+		const svg = el.querySelector("svg");
+		if (svg && mode === "background") {
+			svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+			svg.removeAttribute("width");
+			svg.removeAttribute("height");
+		}
 		el.hidden = false;
 		el.dataset.coverMounted = "1";
 
