@@ -25,6 +25,7 @@ type LessonDetailData struct {
 	SeriesTitle     string
 	FileLabel       string
 	FileSizeLabel   string
+	CoverImageURL   string
 	IsGDrive        bool
 	GDriveURL       string
 	DownloadHref    string
@@ -36,6 +37,7 @@ templ LessonDetail(data LessonDetailData) {
 }
 
 templ lessonDetailBody(data LessonDetailData) {
+	<link rel="stylesheet" href="/static/vendor/knigopis-pereplet/0.2.1/fonts/fonts.css"/>
 	@templates.PublicScheduleBar(data.ScheduleLine)
 	@templates.PublicNav(data.ChurchName, templates.PublicNavLessons, false)
 	<main class="lesson-detail-page">
@@ -51,39 +53,55 @@ templ lessonDetailBody(data LessonDetailData) {
 			</nav>
 			<div class="lesson-detail__hero">
 				<div class="lesson-detail__cover" aria-hidden="true">
-					<img src="/static/images/logo.png" alt="" width="48" height="48"/>
-					<p class="lesson-detail__cover-label">GGBC · Sermon notes</p>
-					<p class="lesson-detail__cover-title">{ data.Title }</p>
-					if data.ScriptureRef != "" {
-						<p class="lesson-detail__cover-ref">{ data.ScriptureRef }</p>
-					}
-					if data.FileLabel != "" {
-						<p class="lesson-detail__cover-meta">{ data.FileLabel } · { data.FileSizeLabel }</p>
+					if data.CoverImageURL != "" {
+						<img class="lesson-detail__cover-uploaded" src={ data.CoverImageURL } alt=""/>
+					} else {
+						<div class="lesson-detail__cover-fallback" data-lesson-cover-fallback>
+							<p class="lesson-detail__cover-label">GGBC · Sermon notes</p>
+							<p class="lesson-detail__cover-title">{ data.Title }</p>
+							if data.ScriptureRef != "" {
+								<p class="lesson-detail__cover-ref">{ data.ScriptureRef }</p>
+							}
+							if data.FileLabel != "" {
+								<p class="lesson-detail__cover-meta">{ data.FileLabel } · { data.FileSizeLabel }</p>
+							}
+						</div>
+						<div
+							class="lesson-detail__cover-art"
+							data-lesson-cover
+							data-lesson-cover-mode="inline"
+							data-lesson-id={ data.ID }
+							data-cover-title={ data.Title }
+							data-cover-author={ LessonCoverAuthor(data.ScriptureRef) }
+							hidden
+						></div>
 					}
 				</div>
 				<div class="lesson-detail__main">
-					if data.ScriptureRef != "" {
-						<p class="lesson-detail__badge">{ data.ScriptureRef }</p>
-					}
-					<h1 class="lesson-detail__title">{ data.Title }</h1>
-					<p class="lesson-detail__byline">
-						<span class="lesson-detail__avatar" aria-hidden="true">
-							<i data-lucide="user"></i>
-						</span>
-						<span>
-							if data.PreachedAtLabel != "" {
-								{ "Sunday sermon · " + data.PreachedAtLabel }
-							} else {
-								Sunday sermon
-							}
-						</span>
-					</p>
-					if data.SeriesTitle != "" {
-						<p class="lesson-detail__series">Series: { data.SeriesTitle }</p>
-					}
-					if data.Description != "" {
-						<p class="lesson-detail__desc">{ data.Description }</p>
-					}
+					<div class="lesson-detail__main-body">
+						if data.ScriptureRef != "" {
+							<p class="lesson-detail__badge">{ data.ScriptureRef }</p>
+						}
+						<h1 class="lesson-detail__title">{ data.Title }</h1>
+						<p class="lesson-detail__byline">
+							<span class="lesson-detail__avatar" aria-hidden="true">
+								<i data-lucide="user"></i>
+							</span>
+							<span>
+								if data.PreachedAtLabel != "" {
+									{ "Sunday sermon · " + data.PreachedAtLabel }
+								} else {
+									Sunday sermon
+								}
+							</span>
+						</p>
+						if data.SeriesTitle != "" {
+							<p class="lesson-detail__series">Series: { data.SeriesTitle }</p>
+						}
+						if data.Description != "" {
+							<p class="lesson-detail__desc">{ data.Description }</p>
+						}
+					</div>
 					<div class="lesson-detail__actions">
 						<a href={ templ.URL(data.DownloadHref) } class="btn btn--primary lesson-detail__download">
 							if data.IsGDrive {
@@ -120,6 +138,9 @@ templ lessonDetailBody(data LessonDetailData) {
 			}
 		</div>
 	</main>
+	if data.CoverImageURL == "" {
+		<script type="module" src="/static/js/lesson-covers.mjs"></script>
+	}
 	@templates.PublicFooter(lessonDetailFooter(data))
 }
 
@@ -128,5 +149,5 @@ func fullLessonURL(id string) string {
 }
 
 func lessonDetailFooter(data LessonDetailData) templates.PublicFooterData {
-	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false)
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false, false)
 }

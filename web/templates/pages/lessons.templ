@@ -15,6 +15,7 @@ type LessonView struct {
 	BibleBook       string
 	BibleBookLabel  string
 	PreachedAtLabel string
+	CoverImageURL   string
 }
 
 type BibleBookOption struct {
@@ -104,11 +105,13 @@ templ lessonsBody(data LessonsData) {
 				if len(data.Items) == 0 {
 					@lessonsEmptyState(data)
 				} else {
+					<link rel="stylesheet" href="/static/vendor/knigopis-pereplet/0.2.1/fonts/fonts.css"/>
 					<ul class="lessons-list lessons-list--compact">
 						for _, item := range data.Items {
 							@lessonCard(item)
 						}
 					</ul>
+					<script type="module" src="/static/js/lesson-covers.mjs"></script>
 				}
 			</section>
 		} else {
@@ -143,7 +146,7 @@ func lessonsClearBookHref(data LessonsData) templ.SafeURL {
 }
 
 func lessonsFooterData(data LessonsData) templates.PublicFooterData {
-	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false)
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false, false)
 }
 
 func pluralSuffix(n int) string {
@@ -158,11 +161,36 @@ templ bibleShelf(title, hint string, spines []BookSpine, activeBook string) {
 		<div class="container">
 			<header class="bible-shelf__head">
 				<h2 class="bible-shelf__title">{ title }</h2>
-				<p class="bible-shelf__hint">{ hint }</p>
+				<p class="bible-shelf__hint bible-shelf__hint--desktop">{ hint }</p>
+				<p class="bible-shelf__hint bible-shelf__hint--mobile">Tap a book to browse lessons</p>
 			</header>
-			<div class="bible-shelf__board" role="list">
+			<div class="bible-shelf__board bible-shelf__board--spines" role="list">
 				for i, spine := range spines {
 					@bookSpineLink(spine, activeBook, i)
+				}
+			</div>
+			<div class="bible-shelf__stack" role="list">
+				for i, spine := range spines {
+					if spine.Count > 0 {
+						@bookStackLink(spine, activeBook, i)
+					}
+				}
+				if hasEmptyBookSpines(spines) {
+					<details class="bible-shelf__empty-toggle">
+						<summary class="bible-shelf__empty-summary">
+							{ emptyBookSpinesToggleLabel(spines) }
+							<span class="bible-shelf__empty-summary-note">
+								{ fmt.Sprintf("(%d without lessons yet)", emptyBookSpinesHiddenCount(spines)) }
+							</span>
+						</summary>
+						<div class="bible-shelf__empty-books">
+							for i, spine := range spines {
+								if spine.Count == 0 {
+									@bookStackLink(spine, activeBook, i)
+								}
+							}
+						</div>
+					</details>
 				}
 			</div>
 		</div>
@@ -192,6 +220,18 @@ func bookSpineClass(spine BookSpine, activeBook string, index int) string {
 	return c
 }
 
+templ bookStackLink(spine BookSpine, activeBook string, index int) {
+	<a
+		class={ bookStackClass(spine, activeBook, index) }
+		href={ templ.URL("/lessons?book=" + spine.Value) }
+		role="listitem"
+		aria-label={ fmt.Sprintf("%s, %d lessons", spine.Label, spine.Count) }
+	>
+		<span class="book-stack__label">{ spine.Label }</span>
+		<span class="book-stack__count">{ fmt.Sprintf("%d", spine.Count) }</span>
+	</a>
+}
+
 templ lessonsEmptyState(data LessonsData) {
 	<div class="lessons-empty animate-on-scroll">
 		if data.Query != "" || data.BookFilter != "" {
@@ -217,32 +257,60 @@ templ lessonsEmptyState(data LessonsData) {
 
 templ lessonCard(item LessonView) {
 	<li class="lessons-card animate-on-scroll">
-		<article class="lessons-card__inner">
-			<div class="lessons-card__body">
-				if item.ScriptureRef != "" {
-					<p class="lessons-card__badge">{ item.ScriptureRef }</p>
-				}
-				<h2 class="lessons-card__title">
-					<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__title-link">{ item.Title }</a>
-				</h2>
-				if item.BibleBookLabel != "" || item.PreachedAtLabel != "" {
-					<p class="lessons-card__meta">
-						if item.BibleBookLabel != "" {
-							<span>{ item.BibleBookLabel }</span>
-						}
-						if item.PreachedAtLabel != "" {
-							<span>{ item.PreachedAtLabel }</span>
-						}
-					</p>
-				}
-				if item.Description != "" {
-					<p class="lessons-card__desc">{ item.Description }</p>
-				}
-			</div>
-			<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__action" aria-label={ "View " + item.Title }>
-				<i data-lucide="arrow-right" aria-hidden="true"></i>
-				<span>Open</span>
+		<article class={ lessonsCardInnerClass(item) }>
+			if item.CoverImageURL != "" {
+				<div class="lessons-card__cover-bg lessons-card__cover-bg--uploaded" style={ "background-image: url('" + item.CoverImageURL + "')" } aria-hidden="true"></div>
+				<div class="lessons-card__cover-scrim" aria-hidden="true"></div>
+			} else {
+				<div
+					class="lessons-card__cover-bg"
+					data-lesson-cover
+					data-lesson-cover-mode="background"
+					data-lesson-id={ item.ID }
+					hidden
+					aria-hidden="true"
+				></div>
+				<div class="lessons-card__cover-scrim" aria-hidden="true" hidden></div>
+			}
+			<a
+				href={ templ.URL("/lessons/" + item.ID) }
+				class="lessons-card__open-icon"
+				aria-label="Open lesson"
+			>
+				<span class="lessons-card__open-icon__btn" aria-hidden="true">
+					<i data-lucide="square-arrow-out-up-right"></i>
+				</span>
 			</a>
+			<div class="lessons-card__foreground">
+				<div class="lessons-card__body">
+					if item.ScriptureRef != "" {
+						<p class="lessons-card__badge">{ item.ScriptureRef }</p>
+					}
+					<h2 class="lessons-card__title">
+						<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__title-link">{ item.Title }</a>
+					</h2>
+					if item.BibleBookLabel != "" || item.PreachedAtLabel != "" {
+						<p class="lessons-card__meta">
+							if item.BibleBookLabel != "" {
+								<span>{ item.BibleBookLabel }</span>
+							}
+							if item.PreachedAtLabel != "" {
+								<span>{ item.PreachedAtLabel }</span>
+							}
+						</p>
+					}
+					if item.Description != "" {
+						<p class="lessons-card__desc">{ item.Description }</p>
+					}
+				</div>
+			</div>
 		</article>
 	</li>
+}
+
+func lessonsCardInnerClass(item LessonView) string {
+	if item.CoverImageURL != "" {
+		return "lessons-card__inner is-cover-generated"
+	}
+	return "lessons-card__inner"
 }

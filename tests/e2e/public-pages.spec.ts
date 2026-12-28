@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ensureLibraryFixtureLessons } from "./helpers/library-fixtures";
 
 const consoleErrors: string[] = [];
 
@@ -88,10 +89,19 @@ test("homepage sections are visible and populated", async ({ page }) => {
   }
 });
 
-test("lessons library shelf", async ({ page }) => {
+test("lessons library shelf", async ({ page, viewport }) => {
+  await ensureLibraryFixtureLessons(page);
   await page.goto("/lessons");
   await expect(page.getByRole("heading", { name: /GGBC Library/i })).toBeVisible();
-  await expect(page.locator(".bible-shelf__board").first()).toBeVisible();
+  const isMobile = (viewport?.width ?? 1440) <= 640;
+  if (isMobile) {
+    await expect(page.locator(".bible-shelf__stack").first()).toBeVisible();
+    await expect(page.locator(".book-stack").first()).toBeVisible();
+    await expect(page.locator(".bible-shelf__board--spines").first()).toBeHidden();
+  } else {
+    await expect(page.locator(".bible-shelf__board--spines").first()).toBeVisible();
+    await expect(page.locator(".bible-shelf__stack").first()).toBeHidden();
+  }
 });
 
 test("calendar agenda and month toggle", async ({ page }) => {
