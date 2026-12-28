@@ -686,61 +686,64 @@
 @media (min-width: 900px) {
   .lesson-detail__hero {
     grid-template-columns: 220px 1fr;
-    align-items: start;
+    align-items: stretch;
+    gap: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .lesson-detail__cover {
+    height: 100%;
+    box-sizing: border-box;
   }
 
   .lesson-detail__main {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    min-height: 0;
     min-width: 0;
+    height: 100%;
   }
 
   .lesson-detail__main-body {
-    flex: 1 1 auto;
-    min-height: 0;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.35rem;
+    flex: 1 1 auto;
+    width: 100%;
   }
 
   .lesson-detail__title {
-    font-size: 1.65rem;
-    line-height: 1.2;
-    margin: 0.1rem 0;
+    font-size: clamp(1.75rem, 2.25vw, 2.5rem);
+    line-height: 1.15;
+    margin: 0.15rem 0 0.25rem;
+    width: 100%;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
 
-  .lesson-detail__byline {
-    font-size: 0.875rem;
-  }
-
   .lesson-detail__series {
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     color: var(--ggbc-text-muted);
     margin: 0;
   }
 
   .lesson-detail__desc {
     margin: 0.15rem 0 0;
-    flex: 1 1 auto;
-    min-height: 0;
-    font-size: 0.9rem;
+    width: 100%;
+    font-size: 0.95rem;
     line-height: 1.45;
-    overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 
   .lesson-detail__actions {
-    margin-top: 0;
+    margin-top: auto;
     flex-shrink: 0;
-    padding-top: 0.5rem;
+    padding-top: 0.35rem;
   }
 }
 

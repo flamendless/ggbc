@@ -7,7 +7,6 @@
     initLibrarySearchShortcut();
     initCalendarDesign1();
     initCopyLessonLink();
-    initLessonDetailHeroLayout();
   });
 
   function initStoryRail() {
@@ -99,33 +98,6 @@
         });
       });
     });
-  }
-
-  function initLessonDetailHeroLayout() {
-    var hero = document.querySelector(".lesson-detail__hero");
-    if (!hero) return;
-    var cover = hero.querySelector(".lesson-detail__cover");
-    var main = hero.querySelector(".lesson-detail__main");
-    if (!cover || !main) return;
-
-    var mq = window.matchMedia("(min-width: 900px)");
-
-    function sync() {
-      if (!mq.matches) {
-        main.style.height = "";
-        return;
-      }
-      main.style.height = cover.offsetHeight + "px";
-    }
-
-    sync();
-    mq.addEventListener("change", sync);
-    if (typeof ResizeObserver !== "undefined") {
-      var ro = new ResizeObserver(sync);
-      ro.observe(cover);
-    } else {
-      window.addEventListener("resize", sync);
-    }
   }
 
   function initCopyLessonLink() {
