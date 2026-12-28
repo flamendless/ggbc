@@ -472,9 +472,6 @@ templ getConnectedSection(data HomeData) {
 									title="Church location on Google Maps"
 								></iframe>
 							</div>
-							<div class="connect-layout__map-action">
-								@templates.PublicMapsLink(data.Settings.MapsHref(), "inline")
-							</div>
 						} else {
 							<a href={ templ.URL(data.Settings.MapsHref()) } class="connect-map-fallback" target="_blank" rel="noopener noreferrer">
 								<img src={ FallbackConnectMap } alt="Map showing Metropolis Greens, General Trias, Cavite" class="connect-map-fallback__img" width="640" height="400" loading="lazy"/>
@@ -486,8 +483,7 @@ templ getConnectedSection(data HomeData) {
 						<div class="info-list__row">
 							<dt>Location</dt>
 							<dd class="info-list__location">
-								<span>{ data.Settings.ChurchAddress }</span>
-								@templates.PublicMapsLink(data.Settings.MapsHref(), "inline")
+								@templates.ConnectLocationLink(data.Settings.MapsHref(), data.Settings.ChurchAddress)
 							</dd>
 						</div>
 						if data.Settings.ToSocialLinks().HasAny() {

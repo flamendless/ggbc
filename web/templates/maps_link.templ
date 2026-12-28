@@ -1,15 +1,49 @@
 package templates
 
-templ PublicMapsLink(href string, variant string) {
+templ FooterLocationRow(href string, address string) {
 	if href != "" {
 		<a
 			href={ templ.URL(href) }
-			class={ "maps-link", templ.KV("maps-link--footer", variant == "footer"), templ.KV("maps-link--inline", variant == "inline") }
+			class="site-footer__icon-row site-footer__location-link"
 			target="_blank"
 			rel="noopener noreferrer"
+			aria-label="Open location in Google Maps"
 		>
-			<i data-lucide="map-pin" class="maps-link__icon" aria-hidden="true"></i>
-			<span class="maps-link__text">View on Google Maps</span>
+			<span class="site-footer__icon-badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<div class="site-footer__icon-text">
+				<span class="footer__label">Location</span>
+				if address != "" {
+					<address class="footer__address">{ address }</address>
+				}
+			</div>
 		</a>
+	} else if address != "" {
+		<div class="site-footer__icon-row">
+			<span class="site-footer__icon-badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<div class="site-footer__icon-text">
+				<span class="footer__label">Location</span>
+				<address class="footer__address">{ address }</address>
+			</div>
+		</div>
+	}
+}
+
+templ ConnectLocationLink(href string, address string) {
+	if href != "" && address != "" {
+		<a
+			href={ templ.URL(href) }
+			class="info-list__location-link"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="Open location in Google Maps"
+		>
+			{ address }
+		</a>
+	} else if address != "" {
+		<span>{ address }</span>
 	}
 }

@@ -168,20 +168,7 @@ templ PublicFooter(data PublicFooterData) {
 				if data.Address != "" || data.ScheduleLine != "" || data.MapsURL != "" {
 					<div class="site-footer__icons-col">
 						<div class="site-footer__icons">
-							if data.Address != "" || data.MapsURL != "" {
-								<div class="site-footer__icon-row">
-									<span class="site-footer__icon-badge" aria-hidden="true">
-										<i data-lucide="map-pin"></i>
-									</span>
-									<div class="site-footer__icon-text">
-										<span class="footer__label">Location</span>
-										if data.Address != "" {
-											<address class="footer__address">{ data.Address }</address>
-										}
-										@PublicMapsLink(data.MapsURL, "footer")
-									</div>
-								</div>
-							}
+							@FooterLocationRow(data.MapsURL, data.Address)
 							if data.ScheduleLine != "" {
 								<div class="site-footer__icon-row">
 									<span class="site-footer__icon-badge" aria-hidden="true">
