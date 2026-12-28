@@ -94,11 +94,12 @@ func homeFooterData(data HomeData) templates.PublicFooterData {
 		names = append(names, m.Name)
 	}
 	return templates.PublicFooterData{
-		ChurchName:    data.ChurchName,
-		Address:       data.Settings.ChurchAddress,
-		ScheduleLine:  data.ScheduleLine,
-		MinistryNames: names,
-		ShowAdminLink: true,
+		ChurchName:           data.ChurchName,
+		Address:              data.Settings.ChurchAddress,
+		ScheduleLine:         data.ScheduleLine,
+		MinistryNames:        names,
+		ShowAdminLink:        true,
+		SuppressPreFooterGap: true,
 	}
 }
 
