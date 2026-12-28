@@ -241,6 +241,13 @@ templ lessonCard(item LessonView) {
 				></div>
 				<div class="lessons-card__cover-scrim" aria-hidden="true" hidden></div>
 			}
+			<a
+				href={ templ.URL("/lessons/" + item.ID) }
+				class="lessons-card__open-icon"
+				aria-label="Open lesson"
+			>
+				<i data-lucide="arrow-right" aria-hidden="true"></i>
+			</a>
 			<div class="lessons-card__foreground">
 				<div class="lessons-card__body">
 					if item.ScriptureRef != "" {
@@ -263,10 +270,6 @@ templ lessonCard(item LessonView) {
 						<p class="lessons-card__desc">{ item.Description }</p>
 					}
 				</div>
-				<a href={ templ.URL("/lessons/" + item.ID) } class="lessons-card__action" aria-label={ "View " + item.Title }>
-					<i data-lucide="arrow-right" aria-hidden="true"></i>
-					<span>Open</span>
-				</a>
 			</div>
 		</article>
 	</li>

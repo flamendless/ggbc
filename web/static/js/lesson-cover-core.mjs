@@ -97,6 +97,26 @@ export function initInlineLessonCovers() {
 		});
 }
 
+const LAZY_CARD_ROOT_MARGIN_PX = 200;
+
+function cardNearViewport(card) {
+	const rect = card.getBoundingClientRect();
+	const top = -LAZY_CARD_ROOT_MARGIN_PX;
+	const bottom = window.innerHeight + LAZY_CARD_ROOT_MARGIN_PX;
+	return rect.bottom >= top && rect.top <= bottom;
+}
+
+function scanPendingCardCovers() {
+	document
+		.querySelectorAll(
+			'[data-lesson-cover][data-lesson-cover-mode="background"]:not([data-cover-mounted="1"])',
+		)
+		.forEach((cover) => {
+			const card = cover.closest(".lessons-card__inner");
+			if (card && cardNearViewport(card)) void mountLessonCover(cover);
+		});
+}
+
 export function initLazyCardCovers() {
 	const nodes = document.querySelectorAll(
 		'[data-lesson-cover][data-lesson-cover-mode="background"]',
@@ -108,18 +128,35 @@ export function initLazyCardCovers() {
 		return;
 	}
 
+	scanPendingCardCovers();
+
+	let scrollQueued = false;
+	const onScroll = () => {
+		if (scrollQueued) return;
+		scrollQueued = true;
+		requestAnimationFrame(() => {
+			scrollQueued = false;
+			scanPendingCardCovers();
+		});
+	};
+	window.addEventListener("scroll", onScroll, { passive: true });
+
+	const margin = `${LAZY_CARD_ROOT_MARGIN_PX}px 0px ${LAZY_CARD_ROOT_MARGIN_PX}px 0px`;
 	const io = new IntersectionObserver(
 		(entries) => {
 			entries.forEach((entry) => {
 				if (!entry.isIntersecting) return;
-				io.unobserve(entry.target);
 				const cover = entry.target.querySelector(
 					'[data-lesson-cover][data-lesson-cover-mode="background"]',
 				);
-				if (cover) void mountLessonCover(cover);
+				if (!cover || cover.dataset.coverMounted === "1") {
+					io.unobserve(entry.target);
+					return;
+				}
+				void mountLessonCover(cover);
 			});
 		},
-		{ rootMargin: "160px 0px", threshold: 0.01 },
+		{ rootMargin: margin, threshold: 0 },
 	);
 
 	nodes.forEach((el) => {

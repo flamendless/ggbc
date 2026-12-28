@@ -499,21 +499,76 @@
   font-weight: 700;
 }
 
-/* Lessons search/filter result cards — pereplet cover backgrounds */
-.lessons-card__inner {
+/* Lessons search/filter result cards — cover backgrounds + compact layout */
+.library-results .lessons-card__inner {
   position: relative;
   isolation: isolate;
+  display: block;
 }
 
-.lessons-card__foreground {
-  display: flex;
-  align-items: flex-start;
-  gap: 1.25rem;
+.library-results .lessons-card__open-icon {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  color: transparent;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.library-results .lessons-card__open-icon:focus-visible {
+  outline: 2px solid var(--ggbc-blue);
+  outline-offset: 2px;
+}
+
+.library-results .lessons-card__open-icon i {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: var(--ggbc-blue);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(250, 248, 244, 0.85);
+  box-shadow: 0 1px 6px rgba(9, 36, 91, 0.08);
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.library-results .lessons-card__open-icon svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: inherit;
+}
+
+.library-results .lessons-card__open-icon:hover i,
+.library-results .lessons-card__open-icon:focus-visible i {
+  background: var(--ggbc-blue);
+  border-color: var(--ggbc-blue);
+  color: var(--ggbc-white);
+}
+
+.library-results .lessons-card__foreground {
+  display: block;
   width: 100%;
-  flex: 1;
   min-width: 0;
   position: relative;
   z-index: 1;
+  pointer-events: none;
+}
+
+.library-results .lessons-card__body {
+  padding-right: 2.85rem;
+}
+
+.library-results .lessons-card__title-link {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
 }
 
 .lessons-card__cover-bg[hidden],
@@ -588,11 +643,8 @@
   color: var(--ggbc-gray-600);
 }
 
-.lessons-card__inner.is-cover-generated .lessons-card__action {
-  position: relative;
-  z-index: 1;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 0 0 1px rgba(250, 248, 244, 0.6);
+.library-results .lessons-card__inner.is-cover-generated .lessons-card__open-icon i {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 /* Calendar — agenda first */
