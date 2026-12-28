@@ -33,9 +33,14 @@ export function coverOptionsForLesson(lessonId) {
 }
 
 function coverPayload(el) {
+	const mode = el.dataset.lessonCoverMode || "inline";
+	const lessonId = el.dataset.lessonId || el.dataset.coverTitle || "lesson";
+	if (mode === "background") {
+		// Pattern only — avoid large pereplet title/type behind card copy.
+		return { title: "\u00a0", author: "\u00a0", lessonId };
+	}
 	const title = (el.dataset.coverTitle || "").trim() || "Sermon notes";
 	const author = (el.dataset.coverAuthor || "GGBC").trim() || "GGBC";
-	const lessonId = el.dataset.lessonId || title;
 	return { title, author, lessonId };
 }
 
@@ -62,6 +67,7 @@ export async function mountLessonCover(el) {
 			svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
 			svg.removeAttribute("width");
 			svg.removeAttribute("height");
+			svg.querySelectorAll("text").forEach((node) => node.remove());
 		}
 		el.hidden = false;
 		el.dataset.coverMounted = "1";

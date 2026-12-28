@@ -32,6 +32,8 @@ test("lesson search result cards render pereplet covers after scroll", async ({
 	);
 
 	await scrollThroughResults(page);
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await page.waitForTimeout(200);
 
 	await expect
 		.poll(
@@ -60,4 +62,21 @@ test("lesson search result cards render pereplet covers after scroll", async ({
 	).count();
 	expect(svgCount).toBeGreaterThanOrEqual(2);
 	expect(svgCount).toBe(pendingCount);
+
+	const iconChecks = await page.evaluate(() =>
+		[...document.querySelectorAll(".lessons-card__open-icon__btn")].map((btn) => {
+			const r = btn.getBoundingClientRect();
+			const s = getComputedStyle(btn);
+			return {
+				w: r.width,
+				h: r.height,
+				bg: s.backgroundColor,
+				visible: r.width >= 34 && r.height >= 34 && s.visibility !== "hidden",
+			};
+		}),
+	);
+	expect(iconChecks.length).toBeGreaterThanOrEqual(2);
+	for (const check of iconChecks) {
+		expect(check.visible).toBe(true);
+	}
 });

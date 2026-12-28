@@ -234,8 +234,6 @@ templ lessonCard(item LessonView) {
 					data-lesson-cover
 					data-lesson-cover-mode="background"
 					data-lesson-id={ item.ID }
-					data-cover-title={ item.Title }
-					data-cover-author={ LessonCoverAuthor(item.ScriptureRef) }
 					hidden
 					aria-hidden="true"
 				></div>
@@ -246,7 +244,9 @@ templ lessonCard(item LessonView) {
 				class="lessons-card__open-icon"
 				aria-label="Open lesson"
 			>
-				<i data-lucide="arrow-right" aria-hidden="true"></i>
+				<span class="lessons-card__open-icon__btn" aria-hidden="true">
+					<i data-lucide="arrow-right"></i>
+				</span>
 			</a>
 			<div class="lessons-card__foreground">
 				<div class="lessons-card__body">
