@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { ensureLibraryFixtureLessons } from "./helpers/library-fixtures";
 
 const consoleErrors: string[] = [];
 
@@ -89,6 +90,7 @@ test("homepage sections are visible and populated", async ({ page }) => {
 });
 
 test("lessons library shelf", async ({ page, viewport }) => {
+  await ensureLibraryFixtureLessons(page);
   await page.goto("/lessons");
   await expect(page.getByRole("heading", { name: /GGBC Library/i })).toBeVisible();
   const isMobile = (viewport?.width ?? 1440) <= 640;
