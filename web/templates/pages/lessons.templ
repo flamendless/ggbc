@@ -146,11 +146,7 @@ func lessonsClearBookHref(data LessonsData) templ.SafeURL {
 }
 
 func lessonsFooterData(data LessonsData) templates.PublicFooterData {
-	return templates.PublicFooterData{
-		ChurchName:   data.ChurchName,
-		Address:      data.Settings.ChurchAddress,
-		ScheduleLine: data.ScheduleLine,
-	}
+	return PublicFooterData(data.ChurchName, data.ScheduleLine, data.Settings, nil, false, false)
 }
 
 func pluralSuffix(n int) string {

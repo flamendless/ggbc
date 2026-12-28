@@ -4,6 +4,8 @@ package pages
 import (
 	"net/url"
 	"strings"
+
+	"github.com/flamendless/ggbc/web/templates"
 )
 
 const (
@@ -54,4 +56,25 @@ func GoogleMapsLink(address string) string {
 		q = "Gospel of Grace Baptist Church, Metropolis Greens, General Trias, Cavite, Philippines"
 	}
 	return "https://www.google.com/maps/search/?api=1&query=" + url.QueryEscape(q)
+}
+
+func GoogleMapsLinkURL(mapsURL, address string) string {
+	if u := strings.TrimSpace(mapsURL); u != "" {
+		return u
+	}
+	return GoogleMapsLink(address)
+}
+
+func (s SiteSettingsView) MapsHref() string {
+	return GoogleMapsLinkURL(s.GoogleMapsURL, s.ChurchAddress)
+}
+
+func (s SiteSettingsView) ToSocialLinks() templates.PublicSocialLinksData {
+	return templates.PublicSocialLinksData{
+		FacebookURL:  s.FacebookURL,
+		YouTubeURL:   s.YouTubeURL,
+		InstagramURL: s.InstagramURL,
+		TikTokURL:    s.TikTokURL,
+		XURL:         s.XURL,
+	}
 }

@@ -184,23 +184,41 @@ templ adminSiteSettingsBody(data AdminSiteSettingsData, csrfName string, csrfTok
 				</section>
 				<section class="form-section tab-panel" data-tab-panel="social" hidden>
 					<h2 class="form-section__title">Social Links</h2>
+					<p class="form-field__hint" style="margin-bottom: 1rem;">Leave a field empty to hide that link on the public site.</p>
 					<div class="form-grid form-grid--2">
 						<div class="form-field">
 							<label for="facebook_url">Facebook URL</label>
-							<input id="facebook_url" name="facebook_url" type="url" value={ data.Settings.FacebookURL }/>
+							<input id="facebook_url" name="facebook_url" type="url" value={ data.Settings.FacebookURL } placeholder="https://www.facebook.com/…"/>
 						</div>
 						<div class="form-field">
 							<label for="youtube_url">YouTube URL</label>
-							<input id="youtube_url" name="youtube_url" type="url" value={ data.Settings.YouTubeURL }/>
+							<input id="youtube_url" name="youtube_url" type="url" value={ data.Settings.YouTubeURL } placeholder="https://www.youtube.com/…"/>
+						</div>
+						<div class="form-field">
+							<label for="instagram_url">Instagram URL</label>
+							<input id="instagram_url" name="instagram_url" type="url" value={ data.Settings.InstagramURL } placeholder="https://www.instagram.com/…"/>
+						</div>
+						<div class="form-field">
+							<label for="tiktok_url">TikTok URL</label>
+							<input id="tiktok_url" name="tiktok_url" type="url" value={ data.Settings.TikTokURL } placeholder="https://www.tiktok.com/…"/>
+						</div>
+						<div class="form-field">
+							<label for="x_url">X (Twitter) URL</label>
+							<input id="x_url" name="x_url" type="url" value={ data.Settings.XURL } placeholder="https://x.com/…"/>
 						</div>
 					</div>
 				</section>
 				<section class="form-section tab-panel" data-tab-panel="maps" hidden>
 					<h2 class="form-section__title">Maps &amp; Contact</h2>
 					<div class="form-field">
+						<label for="google_maps_url">Google Maps Link</label>
+						<input id="google_maps_url" name="google_maps_url" type="url" value={ data.Settings.GoogleMapsURL } placeholder="https://maps.app.goo.gl/…"/>
+						<p class="form-field__hint">Short link opened when visitors tap “View on Google Maps” (Share → Copy link).</p>
+					</div>
+					<div class="form-field">
 						<label for="google_maps_embed_url">Google Maps Embed URL</label>
 						<input id="google_maps_embed_url" name="google_maps_embed_url" type="url" value={ data.Settings.GoogleMapsEmbedURL }/>
-						<p class="form-field__hint">Paste the embed URL from Google Maps (Share → Embed a map).</p>
+						<p class="form-field__hint">Optional iframe embed from Google Maps (Share → Embed a map).</p>
 					</div>
 				</section>
 				<section class="form-section tab-panel" data-tab-panel="pastor" hidden>

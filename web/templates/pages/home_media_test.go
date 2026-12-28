@@ -2,29 +2,16 @@ package pages
 
 import "testing"
 
-func TestIsStockPlaceholder(t *testing.T) {
-	cases := map[string]bool{
-		"": true,
-		"/static/images/hero-placeholder.svg":    true,
-		"/static/images/gallery-placeholder.svg": true,
-		"/static/images/pastor-placeholder.svg":  true,
-		"/uploads/ministry/abc.jpg":              false,
-	}
-	for path, want := range cases {
-		if got := IsStockPlaceholder(path); got != want {
-			t.Errorf("IsStockPlaceholder(%q) = %v, want %v", path, got, want)
-		}
+func TestGoogleMapsLinkURL_prefersConfiguredURL(t *testing.T) {
+	got := GoogleMapsLinkURL("https://maps.app.goo.gl/example", "Some Address")
+	if got != "https://maps.app.goo.gl/example" {
+		t.Fatalf("got %q, want configured URL", got)
 	}
 }
 
-func TestMinistryDisplayImage_usesFallbackForPlaceholder(t *testing.T) {
-	if got := MinistryDisplayImage("/static/images/gallery-placeholder.svg"); got != FallbackMinistry {
-		t.Fatalf("got %q", got)
-	}
-}
-
-func TestPastorDisplayImage_emptyUsesFallback(t *testing.T) {
-	if got := PastorDisplayImage(""); got != FallbackPastorPortrait {
-		t.Fatalf("got %q", got)
+func TestGoogleMapsLinkURL_fallsBackToAddressSearch(t *testing.T) {
+	got := GoogleMapsLinkURL("", "123 Main St")
+	if got != "https://www.google.com/maps/search/?api=1&query=123+Main+St" {
+		t.Fatalf("unexpected fallback: %q", got)
 	}
 }

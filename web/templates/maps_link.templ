@@ -1,0 +1,63 @@
+package templates
+
+templ FooterLocationRow(href string, address string) {
+	if href != "" {
+		<a
+			href={ templ.URL(href) }
+			class="site-footer__icon-row site-footer__location-link"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="Open location in Google Maps"
+		>
+			<span class="site-footer__icon-badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<div class="site-footer__icon-text">
+				<span class="footer__label">Location</span>
+				if address != "" {
+					<address class="footer__address">{ address }</address>
+				}
+			</div>
+		</a>
+	} else if address != "" {
+		<div class="site-footer__icon-row">
+			<span class="site-footer__icon-badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<div class="site-footer__icon-text">
+				<span class="footer__label">Location</span>
+				<address class="footer__address">{ address }</address>
+			</div>
+		</div>
+	}
+}
+
+templ ConnectLocationRow(href string, address string) {
+	if href != "" && address != "" {
+		<a
+			href={ templ.URL(href) }
+			class="connect-location-link"
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label="Open location in Google Maps"
+		>
+			<span class="connect-location-link__badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<span class="connect-location-link__text">
+				<span class="connect-location-link__label">Location</span>
+				<span class="connect-location-link__address">{ address }</span>
+			</span>
+		</a>
+	} else if address != "" {
+		<div class="connect-location-link connect-location-link--static">
+			<span class="connect-location-link__badge" aria-hidden="true">
+				<i data-lucide="map-pin"></i>
+			</span>
+			<span class="connect-location-link__text">
+				<span class="connect-location-link__label">Location</span>
+				<span class="connect-location-link__address">{ address }</span>
+			</span>
+		</div>
+	}
+}

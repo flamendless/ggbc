@@ -10,12 +10,14 @@ const (
 )
 
 type PublicFooterData struct {
-	ChurchName             string
-	Address                string
-	ScheduleLine           string
-	MinistryNames          []string
-	ShowAdminLink          bool
-	SuppressPreFooterGap   bool
+	ChurchName           string
+	Address              string
+	MapsURL              string
+	ScheduleLine         string
+	MinistryNames        []string
+	Social               PublicSocialLinksData
+	ShowAdminLink        bool
+	SuppressPreFooterGap bool
 }
 
 func publicFooterClass(data PublicFooterData) string {
@@ -146,31 +148,17 @@ templ PublicFooter(data PublicFooterData) {
 							<li><a href="/lessons">Lessons</a></li>
 						</ul>
 					</nav>
-					if len(data.MinistryNames) > 0 {
-						<nav class="site-footer__ministries" aria-label="Ministries">
-							<p class="footer__section-title site-footer__ministries-title">Ministries</p>
-							<ul class="footer__links footer__links--inline footer__links--ministries">
-								for _, name := range data.MinistryNames {
-									<li><a href="/#ministries">{ name }</a></li>
-								}
-							</ul>
-						</nav>
+					if data.Social.HasAny() {
+						<div class="site-footer__social" aria-label="Follow us on social media">
+							<p class="footer__section-title site-footer__social-title">Follow Us</p>
+							@PublicSocialLinks(data.Social, "social-links--footer")
+						</div>
 					}
 				</div>
-				if data.Address != "" || data.ScheduleLine != "" {
+				if data.Address != "" || data.ScheduleLine != "" || data.MapsURL != "" {
 					<div class="site-footer__icons-col">
 						<div class="site-footer__icons">
-							if data.Address != "" {
-								<div class="site-footer__icon-row">
-									<span class="site-footer__icon-badge" aria-hidden="true">
-										<i data-lucide="map-pin"></i>
-									</span>
-									<div class="site-footer__icon-text">
-										<span class="footer__label">Location</span>
-										<address class="footer__address">{ data.Address }</address>
-									</div>
-								</div>
-							}
+							@FooterLocationRow(data.MapsURL, data.Address)
 							if data.ScheduleLine != "" {
 								<div class="site-footer__icon-row">
 									<span class="site-footer__icon-badge" aria-hidden="true">
